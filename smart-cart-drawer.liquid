@@ -1,0 +1,790 @@
+{%- comment -%}
+  Smart Cart Drawer — monospace editorial design (frame 4)
+  ---------------------------------------------------------
+  Hybrid Liquid (server-rendered first paint) + vanilla JS web component.
+
+  Functionality:
+    • Slide-in drawer (open/close via X, overlay, Esc, Continue Browsing)
+    • Quantity stepper (trash icon at qty 1, minus above), Remove, Save for Later
+    • Optimistic UI + debounced + serialized change queue (fast, race-free)
+    • Server reconciliation via the Section Rendering API (keeps compare-at,
+      discounts, tags and money formatting authoritative)
+    • Live free-shipping bar (tiered announcement snippet) + subtotal
+    • "Our Policies" accordion (editable section blocks)
+    • Rebuy recommendations slot + full Rebuy Smart Cart event syncing
+    • Optional AJAX add-to-cart interception that auto-opens the drawer
+
+  Public JS API:
+    const d = document.getElementById('CartDrawer');
+    d.open(); d.close(); d.refresh();
+    d.addItem(variantId, qty, properties); // returns a promise
+{%- endcomment -%}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@600;700;800&display=swap');
+
+  /* ============ design tokens (from cart-drawer.css) ============ */
+  smart-cart-drawer {
+    --cart-ink:        #141414;
+    --cart-ink-soft:   #6f6f6f;
+    --cart-ink-mute:   #9a9a9a;
+    --cart-rule:       #e4e4e4;
+    --cart-img-bg:     #ededed;
+    --cart-track:      #d7d7d7;
+    --cart-white:      {{ section.settings.bg_color | default: '#ffffff' }};
+
+    --cart-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --cart-grot: "Archivo", "Helvetica Neue", Arial, sans-serif;
+
+    --cart-w: 472px;
+    --cart-ease: cubic-bezier(.4, .0, .1, 1);
+  }
+
+  smart-cart-drawer, smart-cart-drawer * { box-sizing: border-box; }
+
+  /* ---------------- overlay ---------------- */
+  smart-cart-drawer .cart-overlay {
+    position: fixed; inset: 0;
+    background: rgba(20, 20, 20, 0.34);
+    opacity: 0; pointer-events: none;
+    transition: opacity .32s var(--cart-ease);
+    z-index: 100;
+  }
+  smart-cart-drawer[open] .cart-overlay { opacity: 1; pointer-events: auto; }
+
+  /* ---------------- drawer ---------------- */
+  smart-cart-drawer .cart {
+    position: fixed; top: 0; right: 0;
+    height: 100%; width: var(--cart-w); max-width: 100vw;
+    background: var(--cart-white);
+    transform: translateX(100%);
+    transition: transform .38s var(--cart-ease);
+    z-index: 101;
+    display: flex; flex-direction: column;
+    font-family: var(--cart-mono); color: var(--cart-ink);
+    box-shadow: -16px 0 48px rgba(0,0,0,0.10);
+  }
+  smart-cart-drawer[open] .cart { transform: translateX(0); }
+
+  /* ---- header ---- */
+  smart-cart-drawer .cart-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 26px 28px 20px; flex-shrink: 0;
+  }
+  smart-cart-drawer .cart-title {
+    font-size: 15px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; margin: 0; white-space: nowrap;
+  }
+  smart-cart-drawer .cart-close {
+    background: none; border: 0; font-family: var(--cart-mono);
+    font-size: 16px; font-weight: 600; color: var(--cart-ink);
+    cursor: pointer; padding: 4px 6px; line-height: 1; transition: opacity .15s;
+  }
+  smart-cart-drawer .cart-close:hover { opacity: 0.55; }
+
+  /* ---- free shipping wrap ---- */
+  smart-cart-drawer .cart-ship-wrap { padding: 0 28px 22px; flex-shrink: 0; }
+
+  /* ---- scroll body ---- */
+  smart-cart-drawer .cart-body {
+    flex: 1; overflow-y: auto; padding: 8px 28px 28px; scrollbar-width: thin;
+  }
+  smart-cart-drawer .cart-body::-webkit-scrollbar { width: 6px; }
+  smart-cart-drawer .cart-body::-webkit-scrollbar-thumb { background: #d2d2d2; border-radius: 3px; }
+
+  /* ---- line item ---- */
+  smart-cart-drawer .cart-item {
+    display: grid; grid-template-columns: 140px 1fr; gap: 22px;
+    padding: 26px 0; border-top: 1px solid var(--cart-rule);
+    transition: opacity .25s var(--cart-ease);
+  }
+  smart-cart-drawer .cart-items > .cart-item:first-child { border-top: 0; }
+  smart-cart-drawer .cart-item.is-busy { opacity: .5; pointer-events: none; }
+  smart-cart-drawer .cart-item.is-removing { opacity: 0; }
+
+  smart-cart-drawer .cart-item-media {
+    width: 140px; aspect-ratio: 1 / 1.16; background: var(--cart-img-bg); overflow: hidden;
+  }
+  smart-cart-drawer .cart-item-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  smart-cart-drawer .cart-item-info { display: flex; flex-direction: column; min-width: 0; }
+  smart-cart-drawer .cart-item-title {
+    font-size: 12.5px; font-weight: 600; line-height: 1.45; letter-spacing: 0.02em;
+    text-transform: uppercase; margin: 2px 0 0;
+  }
+  smart-cart-drawer .cart-item-title a { color: inherit; text-decoration: none; }
+  smart-cart-drawer .cart-item-variant {
+    font-size: 12px; color: var(--cart-ink-soft); letter-spacing: 0.01em; margin: 10px 0 0;
+  }
+  smart-cart-drawer .cart-item-price {
+    font-size: 12.5px; line-height: 1.5; margin: 14px 0 0;
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: nowrap; white-space: nowrap;
+  }
+  smart-cart-drawer .cart-item-price .was { color: var(--cart-ink-mute); text-decoration: line-through; }
+  smart-cart-drawer .cart-item-price .now { font-weight: 600; }
+  smart-cart-drawer .cart-item-tag { font-size: 12px; color: var(--cart-ink-soft); margin: 4px 0 0; }
+
+  smart-cart-drawer .cart-item-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-top: auto; padding-top: 18px;
+  }
+  smart-cart-drawer .cart-stepper { display: inline-flex; align-items: center; gap: 14px; }
+  smart-cart-drawer .cart-stepper button {
+    background: none; border: 0; padding: 2px; cursor: pointer; color: var(--cart-ink);
+    display: inline-flex; align-items: center; justify-content: center; line-height: 1; transition: opacity .15s;
+  }
+  smart-cart-drawer .cart-stepper button:hover { opacity: 0.55; }
+  smart-cart-drawer .cart-stepper .qty {
+    font-size: 13px; font-weight: 500; min-width: 12px; text-align: center; font-variant-numeric: tabular-nums;
+  }
+  smart-cart-drawer .cart-stepper svg { width: 15px; height: 15px; }
+
+  /* trash icon at qty 1, minus above */
+  smart-cart-drawer .cart-item .i-trash { display: none; }
+  smart-cart-drawer .cart-item[data-qty="1"] .i-minus { display: none; }
+  smart-cart-drawer .cart-item[data-qty="1"] .i-trash { display: inline-flex; }
+
+  smart-cart-drawer .cart-link {
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cart-ink);
+    text-decoration: none; border: 0; border-bottom: 1px solid var(--cart-ink); padding: 0 0 2px;
+    cursor: pointer; background: none; font-family: var(--cart-mono); transition: opacity .15s; white-space: nowrap;
+  }
+  smart-cart-drawer .cart-link:hover { opacity: 0.55; }
+  smart-cart-drawer .cart-item-remove { margin-top: 14px; align-self: flex-start; }
+
+  /* ---- saved for later ---- */
+  smart-cart-drawer .cart-saved { padding: 8px 0 0; }
+  smart-cart-drawer .cart-saved[hidden] { display: none; }
+  smart-cart-drawer .cart-saved-row {
+    display: flex; align-items: center; gap: 14px; padding: 16px 0; border-top: 1px solid var(--cart-rule);
+  }
+  smart-cart-drawer .cart-saved-row .thumb { width: 52px; height: 60px; background: var(--cart-img-bg); overflow: hidden; flex-shrink: 0; }
+  smart-cart-drawer .cart-saved-row .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  smart-cart-drawer .cart-saved-row .meta { flex: 1; min-width: 0; }
+  smart-cart-drawer .cart-saved-row .t { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; line-height: 1.4; margin: 0; }
+
+  /* ---- frequently bought together (Rebuy recs slot) ---- */
+  smart-cart-drawer .cart-fbt { padding: 34px 0 8px; }
+  smart-cart-drawer .cart-section-label {
+    font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 18px;
+  }
+  smart-cart-drawer .cart-fbt [data-rebuy-id] { width: 100%; }
+
+  /* ---- policies accordion ---- */
+  smart-cart-drawer .cart-policies { padding: 44px 0 12px; }
+  smart-cart-drawer .cart-policies-title {
+    font-family: var(--cart-grot); font-weight: 800; font-size: 19px; letter-spacing: 0.01em;
+    text-transform: uppercase; margin: 0 0 8px;
+  }
+  smart-cart-drawer .cart-acc { border-bottom: 1px solid var(--cart-rule); }
+  smart-cart-drawer .cart-acc-head {
+    width: 100%; background: none; border: 0; display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 0; cursor: pointer; font-family: var(--cart-grot); font-weight: 700; font-size: 16px;
+    color: var(--cart-ink); text-align: left;
+  }
+  smart-cart-drawer .cart-acc-chev { transition: transform .3s var(--cart-ease); flex-shrink: 0; }
+  smart-cart-drawer .cart-acc-chev svg { width: 18px; height: 18px; display: block; }
+  smart-cart-drawer .cart-acc.is-open .cart-acc-chev { transform: rotate(180deg); }
+  smart-cart-drawer .cart-acc-panel { overflow: hidden; max-height: 0; transition: max-height .34s var(--cart-ease); }
+  smart-cart-drawer .cart-acc-panel-inner {
+    padding: 0 0 22px; font-size: 12.5px; line-height: 1.7; color: var(--cart-ink-soft); max-width: 42ch;
+  }
+  smart-cart-drawer .cart-acc-panel-inner a { color: var(--cart-ink); }
+
+  /* ---- footer ---- */
+  smart-cart-drawer .cart-foot {
+    flex-shrink: 0; padding: 20px 28px 26px; background: var(--cart-white); border-top: 1px solid var(--cart-rule);
+  }
+  smart-cart-drawer .cart-subtotal {
+    display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px;
+  }
+  smart-cart-drawer .cart-subtotal-label {
+    font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  smart-cart-drawer .cart-subtotal-val { font-size: 14px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
+  smart-cart-drawer .cart-subtotal-val .was { color: var(--cart-ink-mute); font-weight: 400; text-decoration: line-through; }
+  smart-cart-drawer .cart-checkout {
+    display: block; width: 100%; background: var(--cart-ink); color: #fff; border: 0; padding: 21px;
+    font-family: var(--cart-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    cursor: pointer; text-align: center; transition: background .2s var(--cart-ease); text-decoration: none;
+  }
+  smart-cart-drawer .cart-checkout:hover { background: #000; }
+  smart-cart-drawer .cart-continue {
+    display: block; width: 100%; text-align: center; margin-top: 20px; background: none; border: 0;
+    font-family: var(--cart-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--cart-ink); cursor: pointer; padding: 2px 0;
+  }
+  smart-cart-drawer .cart-continue:hover { text-decoration: underline; }
+
+  /* ---- empty state ---- */
+  smart-cart-drawer .cart-empty {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; padding: 60px 40px; text-align: center;
+  }
+  smart-cart-drawer .cart-empty p { font-size: 13px; letter-spacing: 0.04em; color: var(--cart-ink-soft); margin: 0; }
+
+  /* ---- empty-cart visibility toggles ---- */
+  smart-cart-drawer[cart-empty] .cart-ship-wrap,
+  smart-cart-drawer[cart-empty] .cart-fbt,
+  smart-cart-drawer[cart-empty] .cart-saved,
+  smart-cart-drawer[cart-empty] .cart-policies,
+  smart-cart-drawer[cart-empty] .cart-foot { display: none; }
+  smart-cart-drawer[cart-empty] .cart-body { display: flex; }
+  smart-cart-drawer[cart-empty] .cart-items { flex: 1; display: flex; }
+
+  @media (max-width: 520px) {
+    smart-cart-drawer { --cart-w: 100vw; }
+    smart-cart-drawer .cart-item { grid-template-columns: 116px 1fr; gap: 16px; }
+    smart-cart-drawer .cart-item-media { width: 116px; }
+  }
+</style>
+
+{%- comment -%} ---------- compare-at subtotal (server truth) ---------- {%- endcomment -%}
+{%- assign compare_total = 0 -%}
+{%- for item in cart.items -%}
+  {%- if item.variant.compare_at_price > item.variant.price -%}
+    {%- assign line_was = item.variant.compare_at_price | times: item.quantity -%}
+  {%- else -%}
+    {%- assign line_was = item.original_line_price -%}
+  {%- endif -%}
+  {%- assign compare_total = compare_total | plus: line_was -%}
+{%- endfor -%}
+
+<smart-cart-drawer
+  id="CartDrawer"
+  data-section-id="{{ section.id }}"
+  data-money-format="{{ shop.money_format | escape }}"
+  {% if section.settings.intercept_add_to_cart %}data-intercept-add="true"{% endif %}
+  {% if cart.item_count == 0 %}cart-empty{% endif %}
+>
+  <div class="cart-overlay" data-close></div>
+
+  <aside class="cart" role="dialog" aria-modal="true" aria-label="{{ section.settings.title | default: 'Shopping cart' }}">
+    <div class="cart-head">
+      <h2 class="cart-title">{{ section.settings.title | default: 'Your Cart' }} (<span data-cart-count>{{ cart.item_count }}</span>)</h2>
+      <button type="button" class="cart-close" data-close aria-label="Close cart">X</button>
+    </div>
+
+    <div class="cart-ship-wrap">
+      {% render 'customcode-tiered-announcement' %}
+    </div>
+
+    <div class="cart-body">
+      {%- comment -%} ---------- line items (re-rendered by Section Rendering API) ---------- {%- endcomment -%}
+      <div class="cart-items" data-cart-items>
+        {%- if cart.item_count > 0 -%}
+          {%- for item in cart.items -%}
+            {%- assign on_sale = false -%}
+            {%- if item.variant.compare_at_price > item.variant.price -%}{%- assign on_sale = true -%}{%- endif -%}
+            <div class="cart-item" data-key="{{ item.key }}" data-qty="{{ item.quantity }}" data-final-price="{{ item.final_price }}">
+              <div class="cart-item-media">
+                <a href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+                  {%- if item.image -%}
+                    <img src="{{ item.image | image_url: width: 280 }}" alt="{{ item.image.alt | escape | default: item.product.title }}" width="140" height="162" loading="lazy">
+                  {%- endif -%}
+                </a>
+              </div>
+              <div class="cart-item-info">
+                <h3 class="cart-item-title"><a href="{{ item.url }}">{{ item.product.title }}</a></h3>
+                {%- unless item.product.has_only_default_variant -%}
+                  <p class="cart-item-variant">{{ item.variant.title }}</p>
+                {%- endunless -%}
+                <p class="cart-item-price">
+                  {%- if on_sale -%}<span class="was">{{ item.variant.compare_at_price | money }}</span>{%- endif -%}
+                  <span class="now">{{ item.final_price | money }}</span>
+                </p>
+                {%- if item.properties._tag != blank -%}
+                  <p class="cart-item-tag">{{ item.properties._tag }}</p>
+                {%- elsif on_sale and section.settings.show_sale_badge -%}
+                  <p class="cart-item-tag">{{ section.settings.sale_badge_text }}</p>
+                {%- endif -%}
+
+                <div class="cart-item-controls">
+                  <div class="cart-stepper">
+                    <button type="button" data-step="down" aria-label="{% if item.quantity == 1 %}Remove{% else %}Decrease quantity{% endif %}">
+                      <span class="i-minus" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+                      <span class="i-trash" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></span>
+                    </button>
+                    <span class="qty" data-qty-display>{{ item.quantity }}</span>
+                    <button type="button" data-step="up" aria-label="Increase quantity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                  </div>
+                  <button type="button" class="cart-link" data-save data-variant="{{ item.variant_id }}">Save for Later</button>
+                </div>
+                <button type="button" class="cart-link cart-item-remove" data-remove>Remove</button>
+              </div>
+            </div>
+          {%- endfor -%}
+        {%- else -%}
+          <div class="cart-empty">
+            <p>Your cart is empty.</p>
+            <button type="button" class="cart-link" data-close>Continue Browsing</button>
+          </div>
+        {%- endif -%}
+      </div>
+
+      {%- comment -%} ---------- saved for later (client-managed) ---------- {%- endcomment -%}
+      <div class="cart-saved" data-cart-saved hidden></div>
+
+      {%- comment -%} ---------- recommendations (Rebuy) styled as FBT ---------- {%- endcomment -%}
+      <div class="cart-fbt" data-cart-recs>
+        <p class="cart-section-label">{{ section.settings.recs_heading | default: 'Frequently Bought Together' }}</p>
+        <div data-rebuy-id="{{ section.settings.rebuy_id }}"></div>
+      </div>
+
+      {%- comment -%} ---------- policies accordion ---------- {%- endcomment -%}
+      {%- if section.blocks.size > 0 -%}
+        <div class="cart-policies">
+          <p class="cart-policies-title">{{ section.settings.policies_heading | default: 'Our Policies' }}</p>
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'policy' -%}
+              <div class="cart-acc{% if forloop.first %} is-open{% endif %}" {{ block.shopify_attributes }}>
+                <button type="button" class="cart-acc-head" data-acc aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
+                  <span>{{ block.settings.title }}</span>
+                  <span class="cart-acc-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                </button>
+                <div class="cart-acc-panel"{% if forloop.first %} style="max-height: 600px;"{% endif %}>
+                  <div class="cart-acc-panel-inner">{{ block.settings.content }}</div>
+                </div>
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%} ---------- footer ---------- {%- endcomment -%}
+    <div class="cart-foot" data-cart-foot>
+      <div class="cart-subtotal">
+        <span class="cart-subtotal-label">Subtotal (<span data-cart-count>{{ cart.item_count }}</span> {% if cart.item_count == 1 %}item{% else %}items{% endif %})</span>
+        <span class="cart-subtotal-val">
+          <span data-cart-subtotal>{{ cart.total_price | money }}</span>
+          {%- if compare_total > cart.total_price -%}
+            <span class="was">{{ compare_total | money }}</span>
+          {%- endif -%}
+        </span>
+      </div>
+      <a href="/checkout" class="cart-checkout" data-checkout>{{ section.settings.checkout_label | default: 'Checkout' }}</a>
+      <button type="button" class="cart-continue" data-close>Continue Browsing</button>
+    </div>
+  </aside>
+</smart-cart-drawer>
+
+<script>
+  {%- raw -%}
+  /* ---------- shared money formatter (Shopify canonical) ---------- */
+  window.CartMoney = window.CartMoney || function (cents, format) {
+    if (typeof cents === 'string') cents = cents.replace('.', '');
+    var fmt = format || '${{amount}}';
+    var pat = /\{\{\s*(\w+)\s*\}\}/;
+    function opt(v, d) { return (typeof v === 'undefined' ? d : v); }
+    function fmtNum(number, precision, thousands, decimal) {
+      precision = opt(precision, 2); thousands = opt(thousands, ','); decimal = opt(decimal, '.');
+      if (isNaN(number) || number == null) return '0';
+      number = (number / 100.0).toFixed(precision);
+      var parts = number.split('.');
+      var dollars = parts[0].replace(/(\d)(?=(\d\d\d)+(?!\d))/g, '$1' + thousands);
+      var sub = parts[1] ? (decimal + parts[1]) : '';
+      return dollars + sub;
+    }
+    var value = '';
+    var m = fmt.match(pat);
+    switch (m ? m[1] : 'amount') {
+      case 'amount': value = fmtNum(cents, 2); break;
+      case 'amount_no_decimals': value = fmtNum(cents, 0); break;
+      case 'amount_with_comma_separator': value = fmtNum(cents, 2, '.', ','); break;
+      case 'amount_no_decimals_with_comma_separator': value = fmtNum(cents, 0, '.', ','); break;
+      case 'amount_with_space_separator': value = fmtNum(cents, 2, ' ', ','); break;
+      case 'amount_no_decimals_with_space_separator': value = fmtNum(cents, 0, ' ', ''); break;
+      case 'amount_with_apostrophe_separator': value = fmtNum(cents, 2, "'", '.'); break;
+      default: value = fmtNum(cents, 2);
+    }
+    return fmt.replace(pat, value);
+  };
+
+  (function () {
+    if (window.customElements.get('smart-cart-drawer')) return;
+
+    var SAVED_KEY = 'scd:saved-for-later';
+
+    class SmartCartDrawer extends HTMLElement {
+      constructor() {
+        super();
+        this.sectionId   = this.getAttribute('data-section-id');
+        this.moneyFormat = this.getAttribute('data-money-format') || '${{amount}}';
+        this.root        = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
+
+        // change pipeline state
+        this._chain   = Promise.resolve(); // serialized request queue (avoids cart races)
+        this._pending = new Map();          // key -> desired qty (coalesced)
+        this._timers  = new Map();          // key -> debounce timer
+
+        this._onKey = (e) => { if (e.key === 'Escape') this.close(); };
+      }
+
+      connectedCallback() {
+        this.bindEvents();
+        this.renderSaved();
+        // make sure empty flag matches actual count on first paint
+        this.toggleAttribute('cart-empty', this.cartCount() === 0);
+        // set the height of any accordion that starts open
+        this.querySelectorAll('.cart-acc.is-open .cart-acc-panel').forEach((panel) => {
+          const inner = panel.querySelector('.cart-acc-panel-inner');
+          if (inner) panel.style.maxHeight = inner.scrollHeight + 'px';
+        });
+      }
+
+      /* ============================ events ============================ */
+      bindEvents() {
+        // delegated clicks inside the drawer
+        this.addEventListener('click', (e) => {
+          if (e.target.closest('[data-close]')) { this.close(); return; }
+
+          const acc = e.target.closest('[data-acc]');
+          if (acc) { this.toggleAccordion(acc); return; }
+
+          const row = e.target.closest('.cart-item');
+
+          const step = e.target.closest('[data-step]');
+          if (step && row) {
+            const dir = step.getAttribute('data-step');
+            const key = row.dataset.key;
+            const qty = parseInt(row.dataset.qty, 10) || 1;
+            if (dir === 'down') {
+              if (qty <= 1) this.removeItem(key, row);
+              else this.changeQuantity(key, qty - 1, row);
+            } else {
+              this.changeQuantity(key, qty + 1, row);
+            }
+            return;
+          }
+
+          const save = e.target.closest('[data-save]');
+          if (save && row) { this.saveForLater(row.dataset.key, save.dataset.variant, row); return; }
+
+          const remove = e.target.closest('[data-remove]');
+          if (remove && row) { this.removeItem(row.dataset.key, row); return; }
+
+          const moveBack = e.target.closest('[data-move-to-cart]');
+          if (moveBack) { this.moveSavedToCart(moveBack.dataset.variant); return; }
+
+          const dropSaved = e.target.closest('[data-drop-saved]');
+          if (dropSaved) { this.removeSaved(dropSaved.dataset.variant); return; }
+        });
+
+        // ---- Rebuy Smart Cart event syncing ----
+        // https://developers.rebuyengine.com/reference/smart-cart-event-listeners/
+        const refresh = () => this.refresh();
+        document.addEventListener('rebuy:cart.change', refresh);
+        document.addEventListener('rebuy:smartcart.line-item-increase', refresh);
+        document.addEventListener('rebuy:smartcart.line-item-decrease', refresh);
+        document.addEventListener('rebuy:smartcart.line-item-removed', refresh);
+        document.addEventListener('rebuy:smartcart.item-switch-to-subscription', refresh);
+        document.addEventListener('rebuy:smartcart.item-switch-to-one-time', refresh);
+        // mirror Rebuy open/close into this drawer if Rebuy drives visibility
+        document.addEventListener('rebuy:smartcart.show', () => this.open());
+        document.addEventListener('rebuy:smartcart.hide', () => this.close());
+        // when Rebuy's widget (recs slot) re-renders, items may have been added elsewhere
+        document.addEventListener('rebuy:smartcart.ready', refresh);
+
+        // ---- generic theme triggers to open the drawer ----
+        document.addEventListener('click', (e) => {
+          const opener = e.target.closest('[data-cart-drawer-open], a[href$="/cart"], a[href*="/cart?"]');
+          if (opener && !opener.closest('smart-cart-drawer') && !opener.hasAttribute('data-no-drawer')) {
+            // allow modifier-clicks / new-tab to behave normally
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+            e.preventDefault();
+            this.open();
+          }
+        });
+
+        // ---- optional AJAX add-to-cart interception ----
+        if (this.getAttribute('data-intercept-add') === 'true') {
+          document.addEventListener('submit', (e) => {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement)) return;
+            const action = form.getAttribute('action') || '';
+            if (!/\/cart\/add/.test(action)) return;
+            if (form.hasAttribute('data-no-drawer')) return;
+            e.preventDefault();
+            this.addFromForm(form);
+          });
+        }
+      }
+
+      /* ============================ open / close ============================ */
+      open() {
+        if (this.hasAttribute('open')) return;
+        this.setAttribute('open', '');
+        document.body.style.overflow = 'hidden';
+        document.addEventListener('keydown', this._onKey);
+        const close = this.querySelector('.cart-close');
+        if (close) close.focus({ preventScroll: true });
+      }
+
+      close() {
+        this.removeAttribute('open');
+        document.body.style.overflow = '';
+        document.removeEventListener('keydown', this._onKey);
+      }
+
+      /* ============================ helpers ============================ */
+      cartUrl(path) { return (this.root.replace(/\/$/, '')) + path; }
+      cartCount() {
+        return Array.from(this.querySelectorAll('.cart-item'))
+          .reduce((s, el) => s + (parseInt(el.dataset.qty, 10) || 0), 0);
+      }
+
+      // Optimistic subtotal/count from the rows currently on screen.
+      paintTotals() {
+        let count = 0, subtotal = 0;
+        this.querySelectorAll('.cart-item').forEach((el) => {
+          const q = parseInt(el.dataset.qty, 10) || 0;
+          const p = parseInt(el.dataset.finalPrice, 10) || 0;
+          count += q; subtotal += p * q;
+        });
+        this.querySelectorAll('[data-cart-count]').forEach((el) => { el.textContent = count; });
+        const sub = this.querySelector('[data-cart-subtotal]');
+        if (sub) sub.textContent = window.CartMoney(subtotal, this.moneyFormat);
+        const tiered = document.getElementById('TieredAnnouncementBar');
+        if (tiered && typeof tiered.updateBar === 'function') tiered.updateBar(subtotal);
+      }
+
+      /* ============================ quantity ============================ */
+      // Optimistic + debounced + serialized. Rapid +/- clicks coalesce into one request.
+      changeQuantity(key, qty, row) {
+        if (row) {
+          row.dataset.qty = qty;
+          const disp = row.querySelector('[data-qty-display]');
+          if (disp) disp.textContent = qty;
+        }
+        this.paintTotals();
+
+        this._pending.set(key, qty);
+        clearTimeout(this._timers.get(key));
+        this._timers.set(key, setTimeout(() => this.flush(key), 250));
+      }
+
+      flush(key) {
+        const qty = this._pending.get(key);
+        this._pending.delete(key);
+        this._timers.delete(key);
+        this.enqueue(() => this.changeRequest(key, qty));
+      }
+
+      enqueue(fn) {
+        this._chain = this._chain.then(fn).catch((err) => {
+          console.error('[SmartCartDrawer]', err);
+          return this.refresh(); // resync on any failure
+        });
+        return this._chain;
+      }
+
+      async changeRequest(key, quantity) {
+        const res = await fetch(this.cartUrl('/cart/change.js'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            id: key, quantity: quantity,
+            sections: [this.sectionId],
+            sections_url: window.location.pathname
+          })
+        });
+        if (!res.ok) throw new Error('change.js ' + res.status);
+        const cart = await res.json();
+        this.applyCart(cart);
+      }
+
+      removeItem(key, row) {
+        if (row) {
+          row.classList.add('is-removing');
+          row.dataset.qty = 0;
+        }
+        this.paintTotals();
+        // removals are immediate (not debounced) but still serialized
+        this.enqueue(() => this.changeRequest(key, 0));
+      }
+
+      /* ============================ add to cart ============================ */
+      async addItem(variantId, quantity, properties) {
+        return this.enqueue(async () => {
+          const res = await fetch(this.cartUrl('/cart/add.js'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              id: variantId, quantity: quantity || 1,
+              properties: properties || undefined,
+              sections: [this.sectionId],
+              sections_url: window.location.pathname
+            })
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.description || ('add.js ' + res.status));
+          }
+          await this.refresh();
+          this.open();
+        });
+      }
+
+      async addFromForm(form) {
+        const data = new FormData(form);
+        try {
+          const res = await fetch(this.cartUrl('/cart/add.js'), {
+            method: 'POST', headers: { 'Accept': 'application/json' }, body: data
+          });
+          if (!res.ok) throw new Error('add.js ' + res.status);
+          await this.refresh();
+          this.open();
+        } catch (err) {
+          console.error('[SmartCartDrawer] add failed', err);
+          form.submit(); // graceful fallback to full page add
+        }
+      }
+
+      /* ============================ refresh (server truth) ============================ */
+      async refresh() {
+        const res = await fetch(this.cartUrl('/cart/update.js'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ updates: {}, sections: [this.sectionId], sections_url: window.location.pathname })
+        });
+        if (!res.ok) return;
+        const cart = await res.json();
+        this.applyCart(cart);
+      }
+
+      // Replace only the regenerated regions; never touch the Rebuy widget or
+      // the tiered bar instance (they manage their own lifecycle).
+      applyCart(cart) {
+        const html = cart && cart.sections && cart.sections[this.sectionId];
+        if (html) {
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const newItems = doc.querySelector('[data-cart-items]');
+          const curItems = this.querySelector('[data-cart-items]');
+          if (newItems && curItems) curItems.innerHTML = newItems.innerHTML;
+
+          const newFoot = doc.querySelector('[data-cart-foot]');
+          const curFoot = this.querySelector('[data-cart-foot]');
+          if (newFoot && curFoot) curFoot.innerHTML = newFoot.innerHTML;
+        }
+
+        // counts + empty flag
+        this.querySelectorAll('[data-cart-count]').forEach((el) => { el.textContent = cart.item_count; });
+        this.toggleAttribute('cart-empty', cart.item_count === 0);
+
+        // tiered free-shipping bar
+        const tiered = document.getElementById('TieredAnnouncementBar');
+        if (tiered && typeof tiered.updateBar === 'function') tiered.updateBar(cart.total_price);
+
+        // broadcast for any other listeners (and the tiered bar's self-heal)
+        document.dispatchEvent(new CustomEvent('cart:updated', { detail: cart }));
+      }
+
+      /* ============================ accordion ============================ */
+      toggleAccordion(head) {
+        const acc = head.closest('.cart-acc');
+        const panel = acc.querySelector('.cart-acc-panel');
+        const inner = acc.querySelector('.cart-acc-panel-inner');
+        const isOpen = acc.classList.toggle('is-open');
+        head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        panel.style.maxHeight = isOpen ? (inner.scrollHeight + 'px') : '0px';
+      }
+
+      /* ============================ save for later (localStorage) ============================ */
+      getSaved() {
+        try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; }
+        catch (e) { return []; }
+      }
+      setSaved(list) {
+        try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) {}
+        this.renderSaved();
+      }
+
+      saveForLater(key, variantId, row) {
+        const title = row.querySelector('.cart-item-title') ? row.querySelector('.cart-item-title').textContent.trim() : '';
+        const img = row.querySelector('.cart-item-media img');
+        const list = this.getSaved();
+        if (!list.some((s) => String(s.id) === String(variantId))) {
+          list.push({ id: variantId, title: title, image: img ? img.getAttribute('src') : '' });
+          this.setSaved(list);
+        }
+        this.removeItem(key, row);
+      }
+
+      removeSaved(variantId) {
+        this.setSaved(this.getSaved().filter((s) => String(s.id) !== String(variantId)));
+      }
+
+      moveSavedToCart(variantId) {
+        this.removeSaved(variantId);
+        this.addItem(variantId, 1);
+      }
+
+      renderSaved() {
+        const wrap = this.querySelector('[data-cart-saved]');
+        if (!wrap) return;
+        const list = this.getSaved();
+        if (!list.length) { wrap.hidden = true; wrap.innerHTML = ''; return; }
+        wrap.hidden = false;
+        wrap.innerHTML =
+          '<p class="cart-section-label">Saved for Later</p>' +
+          list.map((s) => (
+            '<div class="cart-saved-row">' +
+              '<div class="thumb">' + (s.image ? '<img src="' + s.image + '" alt="">' : '') + '</div>' +
+              '<div class="meta"><p class="t">' + (s.title || 'Item') + '</p></div>' +
+              '<button type="button" class="cart-link" data-move-to-cart data-variant="' + s.id + '">Move to Cart</button>' +
+              '<button type="button" class="cart-link" data-drop-saved data-variant="' + s.id + '" aria-label="Remove from saved">&times;</button>' +
+            '</div>'
+          )).join('');
+      }
+    }
+
+    window.customElements.define('smart-cart-drawer', SmartCartDrawer);
+  })();
+  {%- endraw -%}
+</script>
+
+{% schema %}
+{
+  "name": "Smart Cart Drawer",
+  "settings": [
+    { "type": "header", "content": "General" },
+    { "type": "text", "id": "title", "label": "Heading", "default": "Your Cart" },
+    { "type": "color", "id": "bg_color", "label": "Background color", "default": "#ffffff" },
+    { "type": "text", "id": "checkout_label", "label": "Checkout button label", "default": "Checkout" },
+
+    { "type": "header", "content": "Sale badge" },
+    { "type": "checkbox", "id": "show_sale_badge", "label": "Show badge on discounted items", "default": true },
+    { "type": "text", "id": "sale_badge_text", "label": "Badge text", "default": "Final Sale" },
+
+    { "type": "header", "content": "Recommendations (Rebuy)" },
+    { "type": "text", "id": "recs_heading", "label": "Section heading", "default": "Frequently Bought Together" },
+    { "type": "text", "id": "rebuy_id", "label": "Rebuy widget ID", "default": "136190" },
+
+    { "type": "header", "content": "Policies" },
+    { "type": "text", "id": "policies_heading", "label": "Policies heading", "default": "Our Policies" },
+
+    { "type": "header", "content": "Behavior" },
+    { "type": "checkbox", "id": "intercept_add_to_cart", "label": "Open drawer on add to cart (AJAX)", "default": true }
+  ],
+  "blocks": [
+    {
+      "type": "policy",
+      "name": "Policy",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title", "default": "Terms & Conditions" },
+        { "type": "richtext", "id": "content", "label": "Content", "default": "<p>All sales are processed under our standard terms. Final-sale items are not eligible for return or exchange.</p>" }
+      ]
+    }
+  ],
+  "default": {
+    "settings": {},
+    "blocks": [
+      { "type": "policy", "settings": { "title": "Terms & Conditions", "content": "<p>All sales are processed under our standard terms. Final-sale items are not eligible for return or exchange. By checking out you agree to our purchase terms and privacy policy.</p>" } },
+      { "type": "policy", "settings": { "title": "Shipping & Processing", "content": "<p>Orders ship within 1\u20132 business days. Domestic delivery takes 3\u20135 business days. Free standard shipping applies automatically once your cart reaches the threshold above.</p>" } },
+      { "type": "policy", "settings": { "title": "Returns", "content": "<p>Unused items in original condition may be returned within 30 days for a full refund. Start a return from your account or contact support and we\u2019ll send a prepaid label.</p>" } }
+    ]
+  },
+  "presets": [ { "name": "Smart Cart Drawer" } ]
+}
+{% endschema %}

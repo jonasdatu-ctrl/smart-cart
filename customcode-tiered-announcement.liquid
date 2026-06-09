@@ -1,0 +1,146 @@
+{%- comment -%}
+  Tiered Announcement Bar — Web Component
+  Restyled to match the monospace cart drawer design (frame 4):
+  small mono message line + thin black progress bar on a light track.
+
+  Public API (callable from the cart drawer):
+    document.getElementById('TieredAnnouncementBar').updateBar(totalPriceInCents)
+
+  It also self-heals by listening for a global `cart:updated` event.
+{%- endcomment -%}
+
+<style>
+  tiered-announcement-bar {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--cart-mono, "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace);
+    color: var(--cart-ink, #141414);
+  }
+  tiered-announcement-bar[hidden] { display: none; }
+
+  .tiered-bar__message {
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    line-height: 1.4;
+    margin: 0 0 14px;
+  }
+  .tiered-bar__message b { font-weight: 600; }
+  .tiered-bar__message.is-free { font-weight: 600; }
+
+  .tiered-bar__progress-bg {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    background-color: var(--cart-track, #d7d7d7);
+    overflow: hidden;
+  }
+  .tiered-bar__progress-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    height: 100%;
+    width: 0%;
+    background-color: var(--cart-ink, #141414);
+    transition: width 0.45s cubic-bezier(.4, 0, .1, 1);
+  }
+</style>
+
+<tiered-announcement-bar
+  id="TieredAnnouncementBar"
+  data-initial-total="{{ cart.total_price }}"
+  data-money-format="{{ shop.money_format | escape }}"
+  hidden
+>
+  <p class="tiered-bar__message" data-message></p>
+  <div class="tiered-bar__progress-bg">
+    <div class="tiered-bar__progress-fill" data-progress></div>
+  </div>
+</tiered-announcement-bar>
+
+<script>
+  {%- raw -%}
+  (function () {
+    if (window.customElements.get('tiered-announcement-bar')) return;
+
+    class TieredAnnouncementBar extends HTMLElement {
+      constructor() {
+        super();
+
+        // Free-shipping thresholds keyed by localization country code.
+        // Values are in major currency units (dollars) — converted to cents below.
+        this.thresholds = { US: 90, CA: 100, AU: 130 };
+
+        this.messageEl = this.querySelector('[data-message]');
+        this.progressEl = this.querySelector('[data-progress]');
+        this.moneyFormat = this.getAttribute('data-money-format') || '${{amount}}';
+
+        this.countryCode = this.getCountryFromCookie();
+        const tier = this.thresholds[this.countryCode];
+        this.thresholdAmount = tier ? tier * 100 : null;
+
+        // Keep things in sync if any other component changes the cart.
+        this._onCartUpdated = (e) => {
+          const total = e && e.detail && typeof e.detail.total_price === 'number'
+            ? e.detail.total_price
+            : null;
+          if (total !== null) this.updateBar(total);
+        };
+      }
+
+      connectedCallback() {
+        // No tier for the active country → stay hidden.
+        if (!this.thresholdAmount) return;
+
+        this.removeAttribute('hidden');
+        document.addEventListener('cart:updated', this._onCartUpdated);
+
+        const initialTotal = parseInt(this.getAttribute('data-initial-total'), 10) || 0;
+        this.updateBar(initialTotal);
+      }
+
+      disconnectedCallback() {
+        document.removeEventListener('cart:updated', this._onCartUpdated);
+      }
+
+      // Robustly pull the 2-letter country out of Shopify's localization cookie.
+      // Cookie looks like: "country=US&currency=USD" (older) or similar.
+      getCountryFromCookie() {
+        try {
+          const raw = decodeURIComponent(document.cookie);
+          const match = raw.match(/localization=[^;]*country=([A-Za-z]{2})/i)
+            || raw.match(/cart_currency=([A-Z]{3})/); // last-ditch fallback
+          if (match && match[1] && match[1].length === 2) {
+            return match[1].toUpperCase();
+          }
+        } catch (e) { /* noop */ }
+        if (window.Shopify && window.Shopify.country) return window.Shopify.country;
+        return 'US';
+      }
+
+      // ---- Public method other components invoke ----
+      updateBar(currentTotalCents) {
+        if (!this.thresholdAmount) return;
+        currentTotalCents = currentTotalCents || 0;
+
+        const remaining = this.thresholdAmount - currentTotalCents;
+        const pct = Math.min((currentTotalCents / this.thresholdAmount) * 100, 100);
+
+        this.progressEl.style.width = pct + '%';
+
+        if (remaining <= 0) {
+          this.messageEl.classList.add('is-free');
+          this.messageEl.textContent = "You've unlocked free shipping.";
+        } else {
+          this.messageEl.classList.remove('is-free');
+          const formatted = window.CartMoney
+            ? window.CartMoney(remaining, this.moneyFormat)
+            : '$' + (remaining / 100).toFixed(2);
+          this.messageEl.innerHTML = 'You are <b>' + formatted + '</b> away from free shipping.';
+        }
+      }
+    }
+
+    window.customElements.define('tiered-announcement-bar', TieredAnnouncementBar);
+  })();
+  {%- endraw -%}
+</script>
