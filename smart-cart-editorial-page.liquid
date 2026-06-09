@@ -1,0 +1,1098 @@
+{%- comment -%}
+  Smart Cart Editorial Page section
+  Full cart page layout inspired by reference image.
+{%- endcomment -%}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@600;700;800&display=swap');
+
+  smart-cart-editorial {
+    --sce-ink: #141414;
+    --sce-soft: #6f6f6f;
+    --sce-mute: #9a9a9a;
+    --sce-rule: #dddddd;
+    --sce-bg: {{ section.settings.page_bg | default: '#f4f4f4' }};
+    --sce-panel: {{ section.settings.summary_bg | default: '#e3e3e3' }};
+    --sce-card: #ffffff;
+    --sce-black: #000000;
+
+    --sce-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sce-grot: "Archivo", "Helvetica Neue", Arial, sans-serif;
+
+    display: block;
+    background: var(--sce-bg);
+    color: var(--sce-ink);
+    font-family: var(--sce-mono);
+  }
+
+  smart-cart-editorial,
+  smart-cart-editorial * { box-sizing: border-box; }
+
+  smart-cart-editorial .sce-shell {
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 48px 34px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 460px;
+    gap: 40px;
+  }
+
+  smart-cart-editorial .sce-left {
+    min-width: 0;
+  }
+
+  smart-cart-editorial .sce-title {
+    margin: 0;
+    font-family: var(--sce-grot);
+    font-size: clamp(24px, 2.2vw, 34px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-items {
+    margin-top: 30px;
+    border-top: 1px solid var(--sce-rule);
+  }
+
+  smart-cart-editorial .sce-item {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr) auto;
+    gap: 30px;
+    padding: 30px 0;
+    border-bottom: 1px solid var(--sce-rule);
+    transition: opacity .25s ease;
+  }
+
+  smart-cart-editorial .sce-item.is-removing {
+    opacity: 0;
+  }
+
+  smart-cart-editorial .sce-media {
+    width: 100%;
+    aspect-ratio: 1 / 1.2;
+    background: #d7d7d7;
+    overflow: hidden;
+  }
+
+  smart-cart-editorial .sce-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  smart-cart-editorial .sce-name {
+    margin: 0;
+    font-size: clamp(16px, 1.3vw, 22px);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.15;
+  }
+
+  smart-cart-editorial .sce-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  smart-cart-editorial .sce-variant {
+    margin: 16px 0 0;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+
+  smart-cart-editorial .sce-controls {
+    margin-top: 34px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  smart-cart-editorial .sce-step {
+    border: 0;
+    background: transparent;
+    color: var(--sce-ink);
+    cursor: pointer;
+    padding: 0;
+    font-size: 22px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  smart-cart-editorial .sce-step:hover { opacity: .6; }
+
+  smart-cart-editorial .sce-qty {
+    min-width: 18px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  smart-cart-editorial .sce-links {
+    margin-top: 26px;
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+  }
+
+  smart-cart-editorial .sce-link {
+    background: none;
+    border: 0;
+    color: var(--sce-ink);
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  smart-cart-editorial .sce-link:hover { opacity: .6; }
+
+  smart-cart-editorial .sce-price {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  smart-cart-editorial .sce-price-main {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    align-items: baseline;
+    font-size: clamp(14px, 1.1vw, 18px);
+  }
+
+  smart-cart-editorial .sce-price-main .was {
+    text-decoration: line-through;
+    color: var(--sce-mute);
+    font-weight: 400;
+  }
+
+  smart-cart-editorial .sce-price-main .now {
+    font-weight: 700;
+  }
+
+  smart-cart-editorial .sce-tag {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--sce-soft);
+  }
+
+  smart-cart-editorial .sce-empty {
+    border: 1px solid var(--sce-rule);
+    padding: 34px;
+    margin-top: 26px;
+    background: var(--sce-card);
+  }
+
+  smart-cart-editorial .sce-empty p {
+    margin: 0 0 16px;
+    font-size: 17px;
+    letter-spacing: .03em;
+  }
+
+  smart-cart-editorial .sce-saved {
+    margin-top: 26px;
+    border: 1px solid var(--sce-rule);
+    background: var(--sce-card);
+    padding: 18px 22px;
+  }
+
+  smart-cart-editorial .sce-saved[hidden] { display: none; }
+
+  smart-cart-editorial .sce-saved-title {
+    margin: 0 0 10px;
+    font-family: var(--sce-grot);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-saved-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--sce-rule);
+  }
+
+  smart-cart-editorial .sce-saved-row:first-of-type { border-top: 0; }
+
+  smart-cart-editorial .sce-saved-thumb {
+    width: 54px;
+    height: 60px;
+    background: #ececec;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  smart-cart-editorial .sce-saved-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  smart-cart-editorial .sce-saved-name {
+    margin: 0;
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-saved-action {
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  smart-cart-editorial .sce-fbt {
+    margin-top: 52px;
+  }
+
+  smart-cart-editorial .sce-subhead {
+    margin: 0 0 16px;
+    font-family: var(--sce-grot);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-fbt-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--sce-rule);
+    border-left: 1px solid var(--sce-rule);
+  }
+
+  smart-cart-editorial .sce-card {
+    border-right: 1px solid var(--sce-rule);
+    border-bottom: 1px solid var(--sce-rule);
+    background: #fafafa;
+    padding: 14px;
+    display: grid;
+    gap: 10px;
+    min-height: 292px;
+  }
+
+  smart-cart-editorial .sce-card-media {
+    width: 100%;
+    aspect-ratio: 1 / 1.2;
+    overflow: hidden;
+    background: #f0f0f0;
+  }
+
+  smart-cart-editorial .sce-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  smart-cart-editorial .sce-card-title {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    min-height: 38px;
+  }
+
+  smart-cart-editorial .sce-card-price {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: .03em;
+  }
+
+  smart-cart-editorial .sce-right {
+    min-width: 0;
+  }
+
+  smart-cart-editorial .sce-summary {
+    position: sticky;
+    top: 22px;
+    background: var(--sce-panel);
+    border: 1px solid #d2d2d2;
+    padding: 26px;
+  }
+
+  smart-cart-editorial .sce-summary-head {
+    margin: 0;
+    font-family: var(--sce-grot);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-tiered {
+    margin-top: 16px;
+  }
+
+  smart-cart-editorial .sce-promo {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+  }
+
+  smart-cart-editorial .sce-promo input {
+    border: 1px solid #bdbdbd;
+    border-right: 0;
+    background: #f9f9f9;
+    height: 46px;
+    padding: 0 14px;
+    font-family: var(--sce-mono);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  smart-cart-editorial .sce-promo button {
+    border: 1px solid #111;
+    height: 46px;
+    background: #000;
+    color: #fff;
+    padding: 0 24px;
+    font-family: var(--sce-mono);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    cursor: pointer;
+  }
+
+  smart-cart-editorial .sce-summary-meta {
+    margin-top: 22px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-summary-row {
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+  }
+
+  smart-cart-editorial .sce-summary-row .label {
+    font-family: var(--sce-grot);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-summary-row .value {
+    font-family: var(--sce-grot);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: .03em;
+    white-space: nowrap;
+  }
+
+  smart-cart-editorial .sce-summary-row .value .was {
+    text-decoration: line-through;
+    color: var(--sce-mute);
+    margin-left: 8px;
+    font-weight: 400;
+  }
+
+  smart-cart-editorial .sce-protect {
+    margin-top: 18px;
+    border: 1px solid #cbcbcb;
+    background: #f2f2f2;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  smart-cart-editorial .sce-btn {
+    width: 100%;
+    margin-top: 14px;
+    min-height: 56px;
+    border: 0;
+    font-family: var(--sce-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+
+  smart-cart-editorial .sce-btn.primary {
+    background: #000;
+    color: #fff;
+  }
+
+  smart-cart-editorial .sce-btn.secondary {
+    background: transparent;
+    border: 1px solid #2c2c2c;
+    color: #222;
+  }
+
+  smart-cart-editorial .sce-trust {
+    margin-top: 22px;
+    border: 1px solid #d2d2d2;
+    background: #f6f6f6;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  smart-cart-editorial .sce-trust div {
+    padding: 14px 8px;
+    text-align: center;
+    border-right: 1px solid #dcdcdc;
+    font-size: 12px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-trust div:last-child { border-right: 0; }
+
+  smart-cart-editorial .sce-policies {
+    margin-top: 18px;
+    border: 1px solid #c5c5c5;
+    background: #f8f8f8;
+    padding: 14px;
+    display: grid;
+    gap: 12px;
+  }
+
+  smart-cart-editorial .sce-policy h4 {
+    margin: 0 0 6px;
+    font-family: var(--sce-grot);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+
+  smart-cart-editorial .sce-policy .rte {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    letter-spacing: .02em;
+    color: #2f2f2f;
+  }
+
+  @media (max-width: 1300px) {
+    smart-cart-editorial .sce-item {
+      grid-template-columns: 180px minmax(0, 1fr) auto;
+    }
+
+    smart-cart-editorial .sce-name { font-size: clamp(15px, 1.3vw, 20px); }
+    smart-cart-editorial .sce-variant { font-size: 13px; }
+    smart-cart-editorial .sce-link { font-size: 12px; }
+    smart-cart-editorial .sce-step,
+    smart-cart-editorial .sce-qty { font-size: clamp(16px, 1.4vw, 20px); }
+  }
+
+  @media (max-width: 1100px) {
+    smart-cart-editorial .sce-shell {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+
+    smart-cart-editorial .sce-summary {
+      position: static;
+    }
+  }
+
+  @media (max-width: 760px) {
+    smart-cart-editorial .sce-shell {
+      padding: 20px 14px;
+    }
+
+    smart-cart-editorial .sce-item {
+      grid-template-columns: 102px minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    smart-cart-editorial .sce-price {
+      grid-column: 2;
+      text-align: left;
+    }
+
+    smart-cart-editorial .sce-name { font-size: 14px; }
+    smart-cart-editorial .sce-variant { margin-top: 8px; font-size: 12px; }
+    smart-cart-editorial .sce-controls { margin-top: 14px; gap: 10px; }
+    smart-cart-editorial .sce-step,
+    smart-cart-editorial .sce-qty,
+    smart-cart-editorial .sce-link,
+    smart-cart-editorial .sce-price-main,
+    smart-cart-editorial .sce-tag { font-size: 12px; }
+    smart-cart-editorial .sce-links { margin-top: 12px; gap: 8px; }
+
+    smart-cart-editorial .sce-fbt-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    smart-cart-editorial .sce-subhead,
+    smart-cart-editorial .sce-summary-head,
+    smart-cart-editorial .sce-summary-row .label,
+    smart-cart-editorial .sce-summary-row .value {
+      font-size: 16px;
+    }
+
+    smart-cart-editorial .sce-summary-meta,
+    smart-cart-editorial .sce-protect {
+      font-size: 11px;
+    }
+
+    smart-cart-editorial .sce-btn {
+      min-height: 48px;
+      font-size: 12px;
+    }
+  }
+</style>
+
+{%- assign compare_total = 0 -%}
+{%- for item in cart.items -%}
+  {%- if item.variant.compare_at_price > item.variant.price -%}
+    {%- assign line_was = item.variant.compare_at_price | times: item.quantity -%}
+  {%- else -%}
+    {%- assign line_was = item.original_line_price -%}
+  {%- endif -%}
+  {%- assign compare_total = compare_total | plus: line_was -%}
+{%- endfor -%}
+
+{%- assign rec_collection = collections[section.settings.fbt_collection] -%}
+{%- assign fbt_limit = section.settings.fbt_limit | default: 8 -%}
+
+<smart-cart-editorial
+  id="SmartCartEditorial"
+  data-section-id="{{ section.id }}"
+  data-money-format="{{ shop.money_format | escape }}"
+  {% if cart.item_count == 0 %}cart-empty{% endif %}
+>
+  <div class="sce-shell">
+    <div class="sce-left">
+      <h1 class="sce-title">{{ section.settings.heading | default: 'Your Cart' }} (<span data-cart-count>{{ cart.item_count }}</span>)</h1>
+
+      <div class="sce-items" data-cart-items>
+        {%- if cart.item_count > 0 -%}
+          {%- for item in cart.items -%}
+            {%- assign on_sale = false -%}
+            {%- if item.variant.compare_at_price > item.variant.price -%}{%- assign on_sale = true -%}{%- endif -%}
+            <article class="sce-item" data-key="{{ item.key }}" data-qty="{{ item.quantity }}" data-final-price="{{ item.final_price }}">
+              <div class="sce-media">
+                <a href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+                  {%- if item.image -%}
+                    <img src="{{ item.image | image_url: width: 520 }}" alt="{{ item.image.alt | escape | default: item.product.title }}" loading="lazy" width="236" height="284">
+                  {%- endif -%}
+                </a>
+              </div>
+
+              <div class="sce-main">
+                <h2 class="sce-name"><a href="{{ item.url }}">{{ item.product.title }}</a></h2>
+                {%- unless item.product.has_only_default_variant -%}
+                  <p class="sce-variant">{{ item.variant.title }}</p>
+                {%- endunless -%}
+
+                <div class="sce-controls">
+                  <button type="button" class="sce-step" data-step="down" aria-label="Decrease quantity">
+                    {%- if item.quantity == 1 -%}
+                      <svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M7 6V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path><path d="M6 6l1 16a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-16"></path></svg>
+                    {%- else -%}
+                      -
+                    {%- endif -%}
+                  </button>
+                  <span class="sce-qty" data-qty-display>{{ item.quantity }}</span>
+                  <button type="button" class="sce-step" data-step="up" aria-label="Increase quantity">+</button>
+                </div>
+
+                <div class="sce-links">
+                  <button type="button" class="sce-link" data-save data-variant="{{ item.variant_id }}">Save for Later</button>
+                  <button type="button" class="sce-link" data-remove>Remove</button>
+                </div>
+              </div>
+
+              <div class="sce-price">
+                <div class="sce-price-main">
+                  {%- if on_sale -%}
+                    <span class="was">{{ item.variant.compare_at_price | money }}</span>
+                  {%- endif -%}
+                  <span class="now">{{ item.final_price | money }}</span>
+                </div>
+                {%- if item.properties._tag != blank -%}
+                  <div class="sce-tag">{{ item.properties._tag }}</div>
+                {%- elsif item.line_level_discount_allocations.size > 0 -%}
+                  {%- for discount_allocation in item.line_level_discount_allocations -%}
+                    <div class="sce-tag">{{ discount_allocation.discount_application.title }}</div>
+                  {%- endfor -%}
+                {%- endif -%}
+              </div>
+            </article>
+          {%- endfor -%}
+        {%- else -%}
+          <div class="sce-empty">
+            <p>Your cart is empty.</p>
+            <a class="sce-btn secondary" href="/collections/all">Continue Browsing</a>
+          </div>
+        {%- endif -%}
+      </div>
+
+      <div class="sce-saved" data-cart-saved hidden></div>
+
+      <section class="sce-fbt" data-cart-recs>
+        <h3 class="sce-subhead">{{ section.settings.recs_heading | default: 'Frequently Bought Together' }}</h3>
+        <div class="sce-fbt-grid">
+          {%- if rec_collection and rec_collection.products_count > 0 -%}
+            {%- for product in rec_collection.products limit: fbt_limit -%}
+              <article class="sce-card">
+                <a href="{{ product.url }}" class="sce-card-media" aria-label="{{ product.title | escape }}">
+                  {%- if product.featured_image -%}
+                    <img src="{{ product.featured_image | image_url: width: 420 }}" alt="{{ product.featured_image.alt | escape | default: product.title }}" loading="lazy" width="210" height="252">
+                  {%- endif -%}
+                </a>
+                <p class="sce-card-title">{{ product.title }}</p>
+                <p class="sce-card-price">{{ product.price | money }}</p>
+              </article>
+            {%- endfor -%}
+          {%- else -%}
+            {%- for i in (1..4) -%}
+              <article class="sce-card">
+                <div class="sce-card-media"></div>
+                <p class="sce-card-title">Set a collection in section settings</p>
+                <p class="sce-card-price">-</p>
+              </article>
+            {%- endfor -%}
+          {%- endif -%}
+        </div>
+      </section>
+    </div>
+
+    <aside class="sce-right">
+      <div class="sce-summary" data-order-summary-fragment>
+        <h3 class="sce-summary-head">{{ section.settings.summary_heading | default: 'Order Summary' }}</h3>
+
+        <div class="sce-tiered">
+          {% render 'customcode-tiered-announcement' %}
+        </div>
+
+        <form class="sce-promo" onsubmit="return false;">
+          <input type="text" placeholder="{{ section.settings.promo_placeholder | default: 'Enter promo code' }}" aria-label="Promo code">
+          <button type="submit">{{ section.settings.promo_button | default: 'Apply' }}</button>
+        </form>
+
+        <div class="sce-summary-meta">
+          <span>{{ section.settings.shipping_label | default: 'Shipping & Taxes' }}</span>
+          <span>{{ section.settings.shipping_value | default: 'Calculated at checkout' }}</span>
+        </div>
+
+        <div class="sce-summary-row" data-order-summary>
+          <span class="label">Subtotal (<span data-cart-count>{{ cart.item_count }}</span> {% if cart.item_count == 1 %}item{% else %}items{% endif %})</span>
+          <span class="value">
+            <span data-cart-subtotal>{{ cart.total_price | money }}</span>
+            {%- if compare_total > cart.total_price -%}
+              <span class="was">{{ compare_total | money }}</span>
+            {%- endif -%}
+          </span>
+        </div>
+
+        <div class="sce-protect">
+          <span>{{ section.settings.protection_note | default: 'Your order is protected.' }}</span>
+          <span aria-hidden="true">i</span>
+        </div>
+
+        <a class="sce-btn primary" href="/checkout">{{ section.settings.primary_checkout_label | default: 'Checkout With Protection' }}</a>
+        <a class="sce-btn secondary" href="/checkout">{{ section.settings.secondary_checkout_label | default: 'Checkout Without Protection' }}</a>
+
+        <div class="sce-trust">
+          <div>{{ section.settings.trust_point_1 | default: '30 days return' }}</div>
+          <div>{{ section.settings.trust_point_2 | default: 'Track every step' }}</div>
+          <div>{{ section.settings.trust_point_3 | default: '2 years warranty' }}</div>
+        </div>
+
+        {%- if section.blocks.size > 0 -%}
+          <div class="sce-policies">
+            {%- for block in section.blocks -%}
+              {%- if block.type == 'policy' -%}
+                <div class="sce-policy" {{ block.shopify_attributes }}>
+                  <h4>{{ block.settings.title }}</h4>
+                  <div class="rte">{{ block.settings.content }}</div>
+                </div>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+    </aside>
+  </div>
+</smart-cart-editorial>
+
+<script>
+  {%- raw -%}
+  window.CartMoney = window.CartMoney || function (cents, format) {
+    if (typeof cents === 'string') cents = cents.replace('.', '');
+    var fmt = format || '${{amount}}';
+    var pat = /\{\{\s*(\w+)\s*\}\}/;
+    function opt(v, d) { return (typeof v === 'undefined' ? d : v); }
+    function fmtNum(number, precision, thousands, decimal) {
+      precision = opt(precision, 2); thousands = opt(thousands, ','); decimal = opt(decimal, '.');
+      if (isNaN(number) || number == null) return '0';
+      number = (number / 100.0).toFixed(precision);
+      var parts = number.split('.');
+      var dollars = parts[0].replace(/(\d)(?=(\d\d\d)+(?!\d))/g, '$1' + thousands);
+      var sub = parts[1] ? (decimal + parts[1]) : '';
+      return dollars + sub;
+    }
+    var value = '';
+    var m = fmt.match(pat);
+    switch (m ? m[1] : 'amount') {
+      case 'amount': value = fmtNum(cents, 2); break;
+      case 'amount_no_decimals': value = fmtNum(cents, 0); break;
+      case 'amount_with_comma_separator': value = fmtNum(cents, 2, '.', ','); break;
+      case 'amount_no_decimals_with_comma_separator': value = fmtNum(cents, 0, '.', ','); break;
+      case 'amount_with_space_separator': value = fmtNum(cents, 2, ' ', ','); break;
+      case 'amount_no_decimals_with_space_separator': value = fmtNum(cents, 0, ' ', ''); break;
+      case 'amount_with_apostrophe_separator': value = fmtNum(cents, 2, "'", '.'); break;
+      default: value = fmtNum(cents, 2);
+    }
+    return fmt.replace(pat, value);
+  };
+
+  (function () {
+    if (window.customElements.get('smart-cart-editorial')) return;
+
+    var SAVED_KEY = 'sce:saved-for-later';
+
+    class SmartCartEditorial extends HTMLElement {
+      constructor() {
+        super();
+        this.sectionId = this.getAttribute('data-section-id');
+        this.moneyFormat = this.getAttribute('data-money-format') || '${{amount}}';
+        this.root = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
+
+        this._chain = Promise.resolve();
+        this._pending = new Map();
+        this._timers = new Map();
+      }
+
+      connectedCallback() {
+        this.bindEvents();
+        this.renderSaved();
+      }
+
+      bindEvents() {
+        this.addEventListener('click', (e) => {
+          var row = e.target.closest('.sce-item');
+
+          var step = e.target.closest('[data-step]');
+          if (step && row) {
+            var dir = step.getAttribute('data-step');
+            var key = row.dataset.key;
+            var qty = parseInt(row.dataset.qty, 10) || 1;
+            if (dir === 'down') {
+              if (qty <= 1) this.removeItem(key, row);
+              else this.changeQuantity(key, qty - 1, row);
+            } else {
+              this.changeQuantity(key, qty + 1, row);
+            }
+            return;
+          }
+
+          var remove = e.target.closest('[data-remove]');
+          if (remove && row) {
+            this.removeItem(row.dataset.key, row);
+            return;
+          }
+
+          var save = e.target.closest('[data-save]');
+          if (save && row) {
+            this.saveForLater(row.dataset.key, save.dataset.variant, row);
+            return;
+          }
+
+          var move = e.target.closest('[data-move-to-cart]');
+          if (move) {
+            this.moveSavedToCart(move.dataset.variant);
+            return;
+          }
+
+          var drop = e.target.closest('[data-drop-saved]');
+          if (drop) {
+            this.removeSaved(drop.dataset.variant);
+          }
+        });
+
+        var promoForm = this.querySelector('.sce-promo');
+        if (promoForm) {
+          promoForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+          });
+        }
+      }
+
+      cartUrl(path) {
+        return this.root.replace(/\/$/, '') + path;
+      }
+
+      paintTotals() {
+        var count = 0;
+        var subtotal = 0;
+        this.querySelectorAll('.sce-item').forEach(function (el) {
+          var q = parseInt(el.dataset.qty, 10) || 0;
+          var p = parseInt(el.dataset.finalPrice, 10) || 0;
+          count += q;
+          subtotal += p * q;
+        });
+
+        this.querySelectorAll('[data-cart-count]').forEach(function (el) {
+          el.textContent = count;
+        });
+
+        var sub = this.querySelector('[data-cart-subtotal]');
+        if (sub) sub.textContent = window.CartMoney(subtotal, this.moneyFormat);
+      }
+
+      changeQuantity(key, qty, row) {
+        if (row) {
+          row.dataset.qty = qty;
+          var disp = row.querySelector('[data-qty-display]');
+          if (disp) disp.textContent = qty;
+          var down = row.querySelector('[data-step="down"]');
+          if (down) {
+            down.innerHTML = qty === 1
+              ? '<svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M7 6V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path><path d="M6 6l1 16a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-16"></path></svg>'
+              : '-';
+          }
+        }
+        this.paintTotals();
+
+        this._pending.set(key, qty);
+        clearTimeout(this._timers.get(key));
+        this._timers.set(key, setTimeout(() => this.flush(key), 220));
+      }
+
+      flush(key) {
+        var qty = this._pending.get(key);
+        this._pending.delete(key);
+        this._timers.delete(key);
+        this.enqueue(() => this.changeRequest(key, qty));
+      }
+
+      enqueue(fn) {
+        this._chain = this._chain.then(fn).catch((err) => {
+          console.error('[SmartCartEditorial]', err);
+          return this.refresh();
+        });
+        return this._chain;
+      }
+
+      async changeRequest(key, qty) {
+        var res = await fetch(this.cartUrl('/cart/change.js'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            id: key,
+            quantity: qty,
+            sections: [this.sectionId],
+            sections_url: window.location.pathname
+          })
+        });
+        if (!res.ok) throw new Error('change.js ' + res.status);
+        var cart = await res.json();
+        this.applyCart(cart);
+      }
+
+      removeItem(key, row) {
+        if (row) {
+          row.classList.add('is-removing');
+          row.dataset.qty = 0;
+        }
+        this.paintTotals();
+        this.enqueue(() => this.changeRequest(key, 0));
+      }
+
+      async addItem(variantId, qty) {
+        return this.enqueue(async () => {
+          var res = await fetch(this.cartUrl('/cart/add.js'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              id: variantId,
+              quantity: qty || 1,
+              sections: [this.sectionId],
+              sections_url: window.location.pathname
+            })
+          });
+          if (!res.ok) throw new Error('add.js ' + res.status);
+          await this.refresh();
+        });
+      }
+
+      async refresh() {
+        var res = await fetch(this.cartUrl('/cart/update.js'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ updates: {}, sections: [this.sectionId], sections_url: window.location.pathname })
+        });
+        if (!res.ok) return;
+        var cart = await res.json();
+        this.applyCart(cart);
+      }
+
+      applyCart(cart) {
+        var html = cart && cart.sections && cart.sections[this.sectionId];
+        if (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var nextItems = doc.querySelector('[data-cart-items]');
+          var curItems = this.querySelector('[data-cart-items]');
+          if (nextItems && curItems) curItems.innerHTML = nextItems.innerHTML;
+
+          var nextSummary = doc.querySelector('[data-order-summary-fragment]');
+          var curSummary = this.querySelector('[data-order-summary-fragment]');
+          if (nextSummary && curSummary) curSummary.innerHTML = nextSummary.innerHTML;
+        }
+
+        this.querySelectorAll('[data-cart-count]').forEach(function (el) {
+          el.textContent = cart.item_count;
+        });
+
+        this.toggleAttribute('cart-empty', cart.item_count === 0);
+
+        var tiered = document.getElementById('TieredAnnouncementBar');
+        if (tiered && typeof tiered.updateBar === 'function') tiered.updateBar(cart.total_price);
+
+        document.dispatchEvent(new CustomEvent('cart:updated', { detail: cart }));
+      }
+
+      getSaved() {
+        try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; }
+        catch (e) { return []; }
+      }
+
+      setSaved(list) {
+        try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch (e) {}
+        this.renderSaved();
+      }
+
+      saveForLater(key, variantId, row) {
+        var titleEl = row.querySelector('.sce-name');
+        var title = titleEl ? titleEl.textContent.trim() : '';
+        var img = row.querySelector('.sce-media img');
+        var list = this.getSaved();
+
+        if (!list.some(function (s) { return String(s.id) === String(variantId); })) {
+          list.push({ id: variantId, title: title, image: img ? img.getAttribute('src') : '' });
+          this.setSaved(list);
+        }
+
+        this.removeItem(key, row);
+      }
+
+      removeSaved(variantId) {
+        this.setSaved(this.getSaved().filter(function (s) { return String(s.id) !== String(variantId); }));
+      }
+
+      moveSavedToCart(variantId) {
+        this.removeSaved(variantId);
+        this.addItem(variantId, 1);
+      }
+
+      renderSaved() {
+        var wrap = this.querySelector('[data-cart-saved]');
+        if (!wrap) return;
+
+        var list = this.getSaved();
+        if (!list.length) {
+          wrap.hidden = true;
+          wrap.innerHTML = '';
+          return;
+        }
+
+        wrap.hidden = false;
+        wrap.innerHTML =
+          '<h3 class="sce-saved-title">Saved for Later</h3>' +
+          list.map(function (s) {
+            return (
+              '<div class="sce-saved-row">' +
+                '<div class="sce-saved-thumb">' + (s.image ? '<img src="' + s.image + '" alt="">' : '') + '</div>' +
+                '<p class="sce-saved-name">' + (s.title || 'Item') + '</p>' +
+                '<button type="button" class="sce-saved-action" data-move-to-cart data-variant="' + s.id + '">Move</button>' +
+                '<button type="button" class="sce-saved-action" data-drop-saved data-variant="' + s.id + '">Remove</button>' +
+              '</div>'
+            );
+          }).join('');
+      }
+    }
+
+    window.customElements.define('smart-cart-editorial', SmartCartEditorial);
+  })();
+  {%- endraw -%}
+</script>
+
+{% schema %}
+{
+  "name": "Smart Cart Editorial Page",
+  "settings": [
+    { "type": "header", "content": "General" },
+    { "type": "text", "id": "heading", "label": "Page heading", "default": "Your Cart" },
+    { "type": "color", "id": "page_bg", "label": "Page background", "default": "#f4f4f4" },
+    { "type": "color", "id": "summary_bg", "label": "Summary panel background", "default": "#e3e3e3" },
+
+    { "type": "header", "content": "Summary" },
+    { "type": "text", "id": "summary_heading", "label": "Summary heading", "default": "Order Summary" },
+    { "type": "text", "id": "promo_placeholder", "label": "Promo placeholder", "default": "Enter promo code" },
+    { "type": "text", "id": "promo_button", "label": "Promo button label", "default": "Apply" },
+    { "type": "text", "id": "shipping_label", "label": "Shipping label", "default": "Shipping & Taxes" },
+    { "type": "text", "id": "shipping_value", "label": "Shipping value", "default": "Calculated at checkout" },
+    { "type": "text", "id": "protection_note", "label": "Protection note", "default": "Your order is protected." },
+    { "type": "text", "id": "primary_checkout_label", "label": "Primary checkout label", "default": "Checkout With Protection" },
+    { "type": "text", "id": "secondary_checkout_label", "label": "Secondary checkout label", "default": "Checkout Without Protection" },
+
+    { "type": "header", "content": "Trust points" },
+    { "type": "text", "id": "trust_point_1", "label": "Point 1", "default": "30 days return" },
+    { "type": "text", "id": "trust_point_2", "label": "Point 2", "default": "Track every step" },
+    { "type": "text", "id": "trust_point_3", "label": "Point 3", "default": "2 years warranty" },
+
+    { "type": "header", "content": "Recommendations" },
+    { "type": "text", "id": "recs_heading", "label": "Section heading", "default": "Frequently Bought Together" },
+    { "type": "collection", "id": "fbt_collection", "label": "Recommendation collection" },
+    { "type": "range", "id": "fbt_limit", "min": 4, "max": 12, "step": 1, "label": "Recommendation count", "default": 8 }
+  ],
+  "blocks": [
+    {
+      "type": "policy",
+      "name": "Policy",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title", "default": "Shipping" },
+        { "type": "richtext", "id": "content", "label": "Content", "default": "<p>Orders are processed in 1-2 business days. Delivery timelines vary by destination.</p>" }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [
+    {
+      "name": "Smart Cart Editorial Page",
+      "blocks": [
+        { "type": "policy", "settings": { "title": "Secure payment", "content": "<p>All transactions are encrypted and secured with industry standard providers.</p>" } },
+        { "type": "policy", "settings": { "title": "Contact us", "content": "<p>Our client service team is available Monday to Friday for order and delivery support.</p>" } },
+        { "type": "policy", "settings": { "title": "Return policy", "content": "<p>Items can be returned within 14 days in original condition.</p>" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

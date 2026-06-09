@@ -1,3 +1,7 @@
+<style>
+  #rebuy-cart { display: none !important; }
+</style>
+
 {%- comment -%}
   Smart Cart Drawer — monospace editorial design (frame 4)
   ---------------------------------------------------------
@@ -250,6 +254,15 @@
   {%- assign compare_total = compare_total | plus: line_was -%}
 {%- endfor -%}
 
+{%- assign primary_cta_mode = section.settings.primary_cta_mode | default: 'checkout' -%}
+{%- if primary_cta_mode == 'view_cart' -%}
+  {%- assign primary_cta_href = '/cart' -%}
+  {%- assign primary_cta_label = 'View All Items in Cart (' | append: cart.item_count | append: ')' -%}
+{%- else -%}
+  {%- assign primary_cta_href = '/checkout' -%}
+  {%- assign primary_cta_label = section.settings.checkout_label | default: 'Checkout' -%}
+{%- endif -%}
+
 <smart-cart-drawer
   id="CartDrawer"
   data-section-id="{{ section.id }}"
@@ -295,8 +308,10 @@
                 </p>
                 {%- if item.properties._tag != blank -%}
                   <p class="cart-item-tag">{{ item.properties._tag }}</p>
-                {%- elsif on_sale and section.settings.show_sale_badge -%}
-                  <p class="cart-item-tag">{{ section.settings.sale_badge_text }}</p>
+                {%- elsif section.settings.show_sale_badge and item.line_level_discount_allocations.size > 0 -%}
+                  {%- for discount_allocation in item.line_level_discount_allocations -%}
+                    <p class="cart-item-tag">{{ discount_allocation.discount_application.title }}</p>
+                  {%- endfor -%}
                 {%- endif -%}
 
                 <div class="cart-item-controls">
@@ -363,7 +378,7 @@
           {%- endif -%}
         </span>
       </div>
-      <a href="/checkout" class="cart-checkout" data-checkout>{{ section.settings.checkout_label | default: 'Checkout' }}</a>
+      <a href="{{ primary_cta_href }}" class="cart-checkout" data-checkout>{{ primary_cta_label }}</a>
       <button type="button" class="cart-continue" data-close>Continue Browsing</button>
     </div>
   </aside>
@@ -751,11 +766,20 @@
     { "type": "header", "content": "General" },
     { "type": "text", "id": "title", "label": "Heading", "default": "Your Cart" },
     { "type": "color", "id": "bg_color", "label": "Background color", "default": "#ffffff" },
+    {
+      "type": "select",
+      "id": "primary_cta_mode",
+      "label": "Primary cart button",
+      "default": "checkout",
+      "options": [
+        { "value": "checkout", "label": "CHECKOUT" },
+        { "value": "view_cart", "label": "VIEW ALL ITEMS IN CART (Cart Item Count)" }
+      ]
+    },
     { "type": "text", "id": "checkout_label", "label": "Checkout button label", "default": "Checkout" },
 
     { "type": "header", "content": "Sale badge" },
     { "type": "checkbox", "id": "show_sale_badge", "label": "Show badge on discounted items", "default": true },
-    { "type": "text", "id": "sale_badge_text", "label": "Badge text", "default": "Final Sale" },
 
     { "type": "header", "content": "Recommendations (Rebuy)" },
     { "type": "text", "id": "recs_heading", "label": "Section heading", "default": "Frequently Bought Together" },
@@ -777,14 +801,6 @@
       ]
     }
   ],
-  "default": {
-    "settings": {},
-    "blocks": [
-      { "type": "policy", "settings": { "title": "Terms & Conditions", "content": "<p>All sales are processed under our standard terms. Final-sale items are not eligible for return or exchange. By checking out you agree to our purchase terms and privacy policy.</p>" } },
-      { "type": "policy", "settings": { "title": "Shipping & Processing", "content": "<p>Orders ship within 1\u20132 business days. Domestic delivery takes 3\u20135 business days. Free standard shipping applies automatically once your cart reaches the threshold above.</p>" } },
-      { "type": "policy", "settings": { "title": "Returns", "content": "<p>Unused items in original condition may be returned within 30 days for a full refund. Start a return from your account or contact support and we\u2019ll send a prepaid label.</p>" } }
-    ]
-  },
   "presets": [ { "name": "Smart Cart Drawer" } ]
 }
 {% endschema %}
