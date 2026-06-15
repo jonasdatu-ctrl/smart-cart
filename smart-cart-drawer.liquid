@@ -27,7 +27,7 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@600;700;800&display=swap');
 
-  /* ============ design tokens (from cart-drawer.css) ============ */
+  /* ============ design tokens (from scd-drawer.css) ============ */
   smart-cart-drawer {
     --cart-ink:        #141414;
     --cart-ink-soft:   #6f6f6f;
@@ -47,17 +47,17 @@
   smart-cart-drawer, smart-cart-drawer * { box-sizing: border-box; }
 
   /* ---------------- overlay ---------------- */
-  smart-cart-drawer .cart-overlay {
+  smart-cart-drawer .scd-overlay {
     position: fixed; inset: 0;
     background: rgba(20, 20, 20, 0.34);
     opacity: 0; pointer-events: none;
     transition: opacity .32s var(--cart-ease);
     z-index: 100;
   }
-  smart-cart-drawer[open] .cart-overlay { opacity: 1; pointer-events: auto; }
+  smart-cart-drawer[open] .scd-overlay { opacity: 1; pointer-events: auto; }
 
   /* ---------------- drawer ---------------- */
-  smart-cart-drawer .cart {
+  smart-cart-drawer .scd-panel {
     position: fixed; top: 0; right: 0;
     height: 100%; width: var(--cart-w); max-width: 100vw;
     background: var(--cart-white);
@@ -68,178 +68,178 @@
     font-family: var(--cart-mono); color: var(--cart-ink);
     box-shadow: -16px 0 48px rgba(0,0,0,0.10);
   }
-  smart-cart-drawer[open] .cart { transform: translateX(0); }
+  smart-cart-drawer[open] .scd-panel { transform: translateX(0); }
 
   /* ---- header ---- */
-  smart-cart-drawer .cart-head {
+  smart-cart-drawer .scd-head {
     display: flex; align-items: center; justify-content: space-between;
     padding: 26px 28px 20px; flex-shrink: 0;
   }
-  smart-cart-drawer .cart-title {
+  smart-cart-drawer .scd-title {
     font-size: 15px; font-weight: 700; letter-spacing: 0.12em;
     text-transform: uppercase; margin: 0; white-space: nowrap;
   }
-  smart-cart-drawer .cart-close {
+  smart-cart-drawer .scd-close {
     background: none; border: 0; font-family: var(--cart-mono);
     font-size: 16px; font-weight: 600; color: var(--cart-ink);
     cursor: pointer; padding: 4px 6px; line-height: 1; transition: opacity .15s;
   }
-  smart-cart-drawer .cart-close:hover { opacity: 0.55; }
+  smart-cart-drawer .scd-close:hover { opacity: 0.55; }
 
   /* ---- free shipping wrap ---- */
-  smart-cart-drawer .cart-ship-wrap { padding: 0 28px 22px; flex-shrink: 0; }
+  smart-cart-drawer .scd-ship-wrap { padding: 0 28px 22px; flex-shrink: 0; }
 
   /* ---- scroll body ---- */
-  smart-cart-drawer .cart-body {
+  smart-cart-drawer .scd-body {
     flex: 1; overflow-y: auto; padding: 8px 28px 28px; scrollbar-width: thin;
   }
-  smart-cart-drawer .cart-body::-webkit-scrollbar { width: 6px; }
-  smart-cart-drawer .cart-body::-webkit-scrollbar-thumb { background: #d2d2d2; border-radius: 3px; }
+  smart-cart-drawer .scd-body::-webkit-scrollbar { width: 6px; }
+  smart-cart-drawer .scd-body::-webkit-scrollbar-thumb { background: #d2d2d2; border-radius: 3px; }
 
   /* ---- line item ---- */
-  smart-cart-drawer .cart-item {
+  smart-cart-drawer .scd-item {
     display: grid; grid-template-columns: 140px 1fr; gap: 22px;
     padding: 26px 0; border-top: 1px solid var(--cart-rule);
     transition: opacity .25s var(--cart-ease);
   }
-  smart-cart-drawer .cart-items > .cart-item:first-child { border-top: 0; }
-  smart-cart-drawer .cart-item.is-busy { opacity: .5; pointer-events: none; }
-  smart-cart-drawer .cart-item.is-removing { opacity: 0; }
+  smart-cart-drawer .scd-items > .scd-item:first-child { border-top: 0; }
+  smart-cart-drawer .scd-item.scd-busy { opacity: .5; pointer-events: none; }
+  smart-cart-drawer .scd-item.scd-removing { opacity: 0; }
 
-  smart-cart-drawer .cart-item-media {
+  smart-cart-drawer .scd-item-media {
     width: 140px; aspect-ratio: 1 / 1.16; background: var(--cart-img-bg); overflow: hidden;
   }
-  smart-cart-drawer .cart-item-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  smart-cart-drawer .scd-item-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-  smart-cart-drawer .cart-item-info { display: flex; flex-direction: column; min-width: 0; }
-  smart-cart-drawer .cart-item-title {
+  smart-cart-drawer .scd-item-info { display: flex; flex-direction: column; min-width: 0; }
+  smart-cart-drawer .scd-item-title {
     font-size: 12.5px; font-weight: 600; line-height: 1.45; letter-spacing: 0.02em;
     text-transform: uppercase; margin: 2px 0 0;
   }
-  smart-cart-drawer .cart-item-title a { color: inherit; text-decoration: none; }
-  smart-cart-drawer .cart-item-variant {
+  smart-cart-drawer .scd-item-title a { color: inherit; text-decoration: none; }
+  smart-cart-drawer .scd-item-variant {
     font-size: 12px; color: var(--cart-ink-soft); letter-spacing: 0.01em; margin: 10px 0 0;
   }
-  smart-cart-drawer .cart-item-price {
+  smart-cart-drawer .scd-item-price {
     font-size: 12.5px; line-height: 1.5; margin: 14px 0 0;
     display: flex; align-items: baseline; gap: 10px; flex-wrap: nowrap; white-space: nowrap;
   }
-  smart-cart-drawer .cart-item-price .was { color: var(--cart-ink-mute); text-decoration: line-through; }
-  smart-cart-drawer .cart-item-price .now { font-weight: 600; }
-  smart-cart-drawer .cart-item-tag { font-size: 12px; color: var(--cart-ink-soft); margin: 4px 0 0; }
+  smart-cart-drawer .scd-item-price .scd-was { color: var(--cart-ink-mute); text-decoration: line-through; }
+  smart-cart-drawer .scd-item-price .scd-now { font-weight: 600; }
+  smart-cart-drawer .scd-item-tag { font-size: 12px; color: var(--cart-ink-soft); margin: 4px 0 0; }
 
-  smart-cart-drawer .cart-item-controls {
+  smart-cart-drawer .scd-item-controls {
     display: flex; align-items: center; justify-content: space-between;
     gap: 12px; margin-top: auto; padding-top: 18px;
   }
-  smart-cart-drawer .cart-stepper { display: inline-flex; align-items: center; gap: 14px; }
-  smart-cart-drawer .cart-stepper button {
+  smart-cart-drawer .scd-stepper { display: inline-flex; align-items: center; gap: 14px; }
+  smart-cart-drawer .scd-stepper button {
     background: none; border: 0; padding: 2px; cursor: pointer; color: var(--cart-ink);
     display: inline-flex; align-items: center; justify-content: center; line-height: 1; transition: opacity .15s;
   }
-  smart-cart-drawer .cart-stepper button:hover { opacity: 0.55; }
-  smart-cart-drawer .cart-stepper .qty {
+  smart-cart-drawer .scd-stepper button:hover { opacity: 0.55; }
+  smart-cart-drawer .scd-stepper .scd-qty {
     font-size: 13px; font-weight: 500; min-width: 12px; text-align: center; font-variant-numeric: tabular-nums;
   }
-  smart-cart-drawer .cart-stepper svg { width: 15px; height: 15px; }
+  smart-cart-drawer .scd-stepper svg { width: 15px; height: 15px; }
 
   /* trash icon at qty 1, minus above */
-  smart-cart-drawer .cart-item .i-trash { display: none; }
-  smart-cart-drawer .cart-item[data-qty="1"] .i-minus { display: none; }
-  smart-cart-drawer .cart-item[data-qty="1"] .i-trash { display: inline-flex; }
+  smart-cart-drawer .scd-item .scd-i-trash { display: none; }
+  smart-cart-drawer .scd-item[data-qty="1"] .scd-i-minus { display: none; }
+  smart-cart-drawer .scd-item[data-qty="1"] .scd-i-trash { display: inline-flex; }
 
-  smart-cart-drawer .cart-link {
+  smart-cart-drawer .scd-link {
     font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cart-ink);
     text-decoration: none; border: 0; border-bottom: 1px solid var(--cart-ink); padding: 0 0 2px;
     cursor: pointer; background: none; font-family: var(--cart-mono); transition: opacity .15s; white-space: nowrap;
   }
-  smart-cart-drawer .cart-link:hover { opacity: 0.55; }
-  smart-cart-drawer .cart-item-remove { margin-top: 14px; align-self: flex-start; }
+  smart-cart-drawer .scd-link:hover { opacity: 0.55; }
+  smart-cart-drawer .scd-item-remove { margin-top: 14px; align-self: flex-start; }
 
   /* ---- saved for later ---- */
-  smart-cart-drawer .cart-saved { padding: 8px 0 0; }
-  smart-cart-drawer .cart-saved[hidden] { display: none; }
-  smart-cart-drawer .cart-saved-row {
+  smart-cart-drawer .scd-saved { padding: 8px 0 0; }
+  smart-cart-drawer .scd-saved[hidden] { display: none; }
+  smart-cart-drawer .scd-saved-row {
     display: flex; align-items: center; gap: 14px; padding: 16px 0; border-top: 1px solid var(--cart-rule);
   }
-  smart-cart-drawer .cart-saved-row .thumb { width: 52px; height: 60px; background: var(--cart-img-bg); overflow: hidden; flex-shrink: 0; }
-  smart-cart-drawer .cart-saved-row .thumb img { width: 100%; height: 100%; object-fit: cover; }
-  smart-cart-drawer .cart-saved-row .meta { flex: 1; min-width: 0; }
-  smart-cart-drawer .cart-saved-row .t { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; line-height: 1.4; margin: 0; }
+  smart-cart-drawer .scd-saved-row .scd-thumb { width: 52px; height: 60px; background: var(--cart-img-bg); overflow: hidden; flex-shrink: 0; }
+  smart-cart-drawer .scd-saved-row .scd-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  smart-cart-drawer .scd-saved-row .scd-meta { flex: 1; min-width: 0; }
+  smart-cart-drawer .scd-saved-row .scd-t { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; line-height: 1.4; margin: 0; }
 
   /* ---- frequently bought together (Rebuy recs slot) ---- */
-  smart-cart-drawer .cart-fbt { padding: 34px 0 8px; }
-  smart-cart-drawer .cart-section-label {
+  smart-cart-drawer .scd-fbt { padding: 34px 0 8px; }
+  smart-cart-drawer .scd-section-label {
     font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 18px;
   }
-  smart-cart-drawer .cart-fbt [data-rebuy-id] { width: 100%; }
+  smart-cart-drawer .scd-fbt [data-rebuy-id] { width: 100%; }
 
   /* ---- policies accordion ---- */
-  smart-cart-drawer .cart-policies { padding: 44px 0 12px; }
-  smart-cart-drawer .cart-policies-title {
+  smart-cart-drawer .scd-policies { padding: 44px 0 12px; }
+  smart-cart-drawer .scd-policies-title {
     font-family: var(--cart-grot); font-weight: 800; font-size: 19px; letter-spacing: 0.01em;
     text-transform: uppercase; margin: 0 0 8px;
   }
-  smart-cart-drawer .cart-acc { border-bottom: 1px solid var(--cart-rule); }
-  smart-cart-drawer .cart-acc-head {
+  smart-cart-drawer .scd-acc { border-bottom: 1px solid var(--cart-rule); }
+  smart-cart-drawer .scd-acc-head {
     width: 100%; background: none; border: 0; display: flex; align-items: center; justify-content: space-between;
     padding: 22px 0; cursor: pointer; font-family: var(--cart-grot); font-weight: 700; font-size: 16px;
     color: var(--cart-ink); text-align: left;
   }
-  smart-cart-drawer .cart-acc-chev { transition: transform .3s var(--cart-ease); flex-shrink: 0; }
-  smart-cart-drawer .cart-acc-chev svg { width: 18px; height: 18px; display: block; }
-  smart-cart-drawer .cart-acc.is-open .cart-acc-chev { transform: rotate(180deg); }
-  smart-cart-drawer .cart-acc-panel { overflow: hidden; max-height: 0; transition: max-height .34s var(--cart-ease); }
-  smart-cart-drawer .cart-acc-panel-inner {
+  smart-cart-drawer .scd-acc-chev { transition: transform .3s var(--cart-ease); flex-shrink: 0; }
+  smart-cart-drawer .scd-acc-chev svg { width: 18px; height: 18px; display: block; }
+  smart-cart-drawer .scd-acc.scd-open .scd-acc-chev { transform: rotate(180deg); }
+  smart-cart-drawer .scd-acc-panel { overflow: hidden; max-height: 0; transition: max-height .34s var(--cart-ease); }
+  smart-cart-drawer .scd-acc-panel-inner {
     padding: 0 0 22px; font-size: 12.5px; line-height: 1.7; color: var(--cart-ink-soft); max-width: 42ch;
   }
-  smart-cart-drawer .cart-acc-panel-inner a { color: var(--cart-ink); }
+  smart-cart-drawer .scd-acc-panel-inner a { color: var(--cart-ink); }
 
   /* ---- footer ---- */
-  smart-cart-drawer .cart-foot {
+  smart-cart-drawer .scd-foot {
     flex-shrink: 0; padding: 20px 28px 26px; background: var(--cart-white); border-top: 1px solid var(--cart-rule);
   }
-  smart-cart-drawer .cart-subtotal {
+  smart-cart-drawer .scd-subtotal {
     display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px;
   }
-  smart-cart-drawer .cart-subtotal-label {
+  smart-cart-drawer .scd-subtotal-label {
     font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
   }
-  smart-cart-drawer .cart-subtotal-val { font-size: 14px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
-  smart-cart-drawer .cart-subtotal-val .was { color: var(--cart-ink-mute); font-weight: 400; text-decoration: line-through; }
-  smart-cart-drawer .cart-checkout {
+  smart-cart-drawer .scd-subtotal-val { font-size: 14px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
+  smart-cart-drawer .scd-subtotal-val .scd-was { color: var(--cart-ink-mute); font-weight: 400; text-decoration: line-through; }
+  smart-cart-drawer .scd-checkout {
     display: block; width: 100%; background: var(--cart-ink); color: #fff; border: 0; padding: 21px;
     font-family: var(--cart-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
     cursor: pointer; text-align: center; transition: background .2s var(--cart-ease); text-decoration: none;
   }
-  smart-cart-drawer .cart-checkout:hover { background: #000; }
-  smart-cart-drawer .cart-continue {
+  smart-cart-drawer .scd-checkout:hover { background: #000; }
+  smart-cart-drawer .scd-continue {
     display: block; width: 100%; text-align: center; margin-top: 20px; background: none; border: 0;
     font-family: var(--cart-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--cart-ink); cursor: pointer; padding: 2px 0;
   }
-  smart-cart-drawer .cart-continue:hover { text-decoration: underline; }
+  smart-cart-drawer .scd-continue:hover { text-decoration: underline; }
 
   /* ---- empty state ---- */
-  smart-cart-drawer .cart-empty {
+  smart-cart-drawer .scd-empty {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 18px; padding: 60px 40px; text-align: center;
   }
-  smart-cart-drawer .cart-empty p { font-size: 13px; letter-spacing: 0.04em; color: var(--cart-ink-soft); margin: 0; }
+  smart-cart-drawer .scd-empty p { font-size: 13px; letter-spacing: 0.04em; color: var(--cart-ink-soft); margin: 0; }
 
   /* ---- empty-cart visibility toggles ---- */
-  smart-cart-drawer[cart-empty] .cart-ship-wrap,
-  smart-cart-drawer[cart-empty] .cart-fbt,
-  smart-cart-drawer[cart-empty] .cart-saved,
-  smart-cart-drawer[cart-empty] .cart-policies,
-  smart-cart-drawer[cart-empty] .cart-foot { display: none; }
-  smart-cart-drawer[cart-empty] .cart-body { display: flex; }
-  smart-cart-drawer[cart-empty] .cart-items { flex: 1; display: flex; }
+  smart-cart-drawer[scd-empty] .scd-ship-wrap,
+  smart-cart-drawer[scd-empty] .scd-fbt,
+  smart-cart-drawer[scd-empty] .scd-saved,
+  smart-cart-drawer[scd-empty] .scd-policies,
+  smart-cart-drawer[scd-empty] .scd-foot { display: none; }
+  smart-cart-drawer[scd-empty] .scd-body { display: flex; }
+  smart-cart-drawer[scd-empty] .scd-items { flex: 1; display: flex; }
 
   @media (max-width: 520px) {
     smart-cart-drawer { --cart-w: 100vw; }
-    smart-cart-drawer .cart-item { grid-template-columns: 116px 1fr; gap: 16px; }
-    smart-cart-drawer .cart-item-media { width: 116px; }
+    smart-cart-drawer .scd-item { grid-template-columns: 116px 1fr; gap: 16px; }
+    smart-cart-drawer .scd-item-media { width: 116px; }
   }
 </style>
 
@@ -268,97 +268,97 @@
   data-section-id="{{ section.id }}"
   data-money-format="{{ shop.money_format | escape }}"
   {% if section.settings.intercept_add_to_cart %}data-intercept-add="true"{% endif %}
-  {% if cart.item_count == 0 %}cart-empty{% endif %}
+  {% if cart.item_count == 0 %}scd-empty{% endif %}
 >
-  <div class="cart-overlay" data-close></div>
+  <div class="scd-overlay" data-close></div>
 
-  <aside class="cart" role="dialog" aria-modal="true" aria-label="{{ section.settings.title | default: 'Shopping cart' }}">
-    <div class="cart-head">
-      <h2 class="cart-title">{{ section.settings.title | default: 'Your Cart' }} (<span data-cart-count>{{ cart.item_count }}</span>)</h2>
-      <button type="button" class="cart-close" data-close aria-label="Close cart">X</button>
+  <aside class="scd-panel" role="dialog" aria-modal="true" aria-label="{{ section.settings.title | default: 'Shopping cart' }}">
+    <div class="scd-head">
+      <h2 class="scd-title">{{ section.settings.title | default: 'Your Cart' }} (<span data-cart-count>{{ cart.item_count }}</span>)</h2>
+      <button type="button" class="scd-close" data-close aria-label="Close cart">X</button>
     </div>
 
-    <div class="cart-ship-wrap">
+    <div class="scd-ship-wrap">
       {% render 'customcode-tiered-announcement' %}
     </div>
 
-    <div class="cart-body">
+    <div class="scd-body">
       {%- comment -%} ---------- line items (re-rendered by Section Rendering API) ---------- {%- endcomment -%}
-      <div class="cart-items" data-cart-items>
+      <div class="scd-items" data-cart-items>
         {%- if cart.item_count > 0 -%}
           {%- for item in cart.items -%}
             {%- assign on_sale = false -%}
             {%- if item.variant.compare_at_price > item.variant.price -%}{%- assign on_sale = true -%}{%- endif -%}
-            <div class="cart-item" data-key="{{ item.key }}" data-qty="{{ item.quantity }}" data-final-price="{{ item.final_price }}">
-              <div class="cart-item-media">
+            <div class="scd-item" data-key="{{ item.key }}" data-qty="{{ item.quantity }}" data-final-price="{{ item.final_price }}">
+              <div class="scd-item-media">
                 <a href="{{ item.url }}" tabindex="-1" aria-hidden="true">
                   {%- if item.image -%}
                     <img src="{{ item.image | image_url: width: 280 }}" alt="{{ item.image.alt | escape | default: item.product.title }}" width="140" height="162" loading="lazy">
                   {%- endif -%}
                 </a>
               </div>
-              <div class="cart-item-info">
-                <h3 class="cart-item-title"><a href="{{ item.url }}">{{ item.product.title }}</a></h3>
+              <div class="scd-item-info">
+                <h3 class="scd-item-title"><a href="{{ item.url }}">{{ item.product.title }}</a></h3>
                 {%- unless item.product.has_only_default_variant -%}
-                  <p class="cart-item-variant">{{ item.variant.title }}</p>
+                  <p class="scd-item-variant">{{ item.variant.title }}</p>
                 {%- endunless -%}
-                <p class="cart-item-price">
-                  {%- if on_sale -%}<span class="was">{{ item.variant.compare_at_price | money }}</span>{%- endif -%}
-                  <span class="now">{{ item.final_price | money }}</span>
+                <p class="scd-item-price">
+                  {%- if on_sale -%}<span class="scd-was">{{ item.variant.compare_at_price | money }}</span>{%- endif -%}
+                  <span class="scd-now">{{ item.final_price | money }}</span>
                 </p>
                 {%- if item.properties._tag != blank -%}
-                  <p class="cart-item-tag">{{ item.properties._tag }}</p>
+                  <p class="scd-item-tag">{{ item.properties._tag }}</p>
                 {%- elsif section.settings.show_sale_badge and item.line_level_discount_allocations.size > 0 -%}
                   {%- for discount_allocation in item.line_level_discount_allocations -%}
-                    <p class="cart-item-tag">{{ discount_allocation.discount_application.title }}</p>
+                    <p class="scd-item-tag">{{ discount_allocation.discount_application.title }}</p>
                   {%- endfor -%}
                 {%- endif -%}
 
-                <div class="cart-item-controls">
-                  <div class="cart-stepper">
+                <div class="scd-item-controls">
+                  <div class="scd-stepper">
                     <button type="button" data-step="down" aria-label="{% if item.quantity == 1 %}Remove{% else %}Decrease quantity{% endif %}">
-                      <span class="i-minus" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
-                      <span class="i-trash" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></span>
+                      <span class="scd-i-minus" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+                      <span class="scd-i-trash" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></span>
                     </button>
-                    <span class="qty" data-qty-display>{{ item.quantity }}</span>
+                    <span class="scd-qty" data-qty-display>{{ item.quantity }}</span>
                     <button type="button" data-step="up" aria-label="Increase quantity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
                   </div>
-                  <button type="button" class="cart-link" data-save data-variant="{{ item.variant_id }}">Save for Later</button>
+                  <button type="button" class="scd-link hidden" data-save data-variant="{{ item.variant_id }}">Save for Later</button>
                 </div>
-                <button type="button" class="cart-link cart-item-remove" data-remove>Remove</button>
+                <button type="button" class="scd-link scd-item-remove" data-remove>Remove</button>
               </div>
             </div>
           {%- endfor -%}
         {%- else -%}
-          <div class="cart-empty">
+          <div class="scd-empty">
             <p>Your cart is empty.</p>
-            <button type="button" class="cart-link" data-close>Continue Browsing</button>
+            <button type="button" class="scd-link" data-close>Continue Browsing</button>
           </div>
         {%- endif -%}
       </div>
 
       {%- comment -%} ---------- saved for later (client-managed) ---------- {%- endcomment -%}
-      <div class="cart-saved" data-cart-saved hidden></div>
+      <div class="scd-saved" data-cart-saved hidden></div>
 
       {%- comment -%} ---------- recommendations (Rebuy) styled as FBT ---------- {%- endcomment -%}
-      <div class="cart-fbt" data-cart-recs>
-        <p class="cart-section-label">{{ section.settings.recs_heading | default: 'Frequently Bought Together' }}</p>
+      <div class="scd-fbt" data-cart-recs>
+        <p class="scd-section-label">{{ section.settings.recs_heading | default: 'Frequently Bought Together' }}</p>
         <div data-rebuy-id="{{ section.settings.rebuy_id }}"></div>
       </div>
 
       {%- comment -%} ---------- policies accordion ---------- {%- endcomment -%}
       {%- if section.blocks.size > 0 -%}
-        <div class="cart-policies">
-          <p class="cart-policies-title">{{ section.settings.policies_heading | default: 'Our Policies' }}</p>
+        <div class="scd-policies">
+          <p class="scd-policies-title">{{ section.settings.policies_heading | default: 'Our Policies' }}</p>
           {%- for block in section.blocks -%}
             {%- if block.type == 'policy' -%}
-              <div class="cart-acc{% if forloop.first %} is-open{% endif %}" {{ block.shopify_attributes }}>
-                <button type="button" class="cart-acc-head" data-acc aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
+              <div class="scd-acc{% if forloop.first %} scd-open{% endif %}" {{ block.shopify_attributes }}>
+                <button type="button" class="scd-acc-head" data-acc aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
                   <span>{{ block.settings.title }}</span>
-                  <span class="cart-acc-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                  <span class="scd-acc-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
                 </button>
-                <div class="cart-acc-panel"{% if forloop.first %} style="max-height: 600px;"{% endif %}>
-                  <div class="cart-acc-panel-inner">{{ block.settings.content }}</div>
+                <div class="scd-acc-panel"{% if forloop.first %} style="max-height: 600px;"{% endif %}>
+                  <div class="scd-acc-panel-inner">{{ block.settings.content }}</div>
                 </div>
               </div>
             {%- endif -%}
@@ -368,18 +368,18 @@
     </div>
 
     {%- comment -%} ---------- footer ---------- {%- endcomment -%}
-    <div class="cart-foot" data-cart-foot>
-      <div class="cart-subtotal">
-        <span class="cart-subtotal-label">Subtotal (<span data-cart-count>{{ cart.item_count }}</span> {% if cart.item_count == 1 %}item{% else %}items{% endif %})</span>
-        <span class="cart-subtotal-val">
+    <div class="scd-foot" data-cart-foot>
+      <div class="scd-subtotal">
+        <span class="scd-subtotal-label">Subtotal (<span data-cart-count>{{ cart.item_count }}</span> {% if cart.item_count == 1 %}item{% else %}items{% endif %})</span>
+        <span class="scd-subtotal-val">
           <span data-cart-subtotal>{{ cart.total_price | money }}</span>
           {%- if compare_total > cart.total_price -%}
-            <span class="was">{{ compare_total | money }}</span>
+            <span class="scd-was">{{ compare_total | money }}</span>
           {%- endif -%}
         </span>
       </div>
-      <a href="{{ primary_cta_href }}" class="cart-checkout" data-checkout>{{ primary_cta_label }}</a>
-      <button type="button" class="cart-continue" data-close>Continue Browsing</button>
+      <a href="{{ primary_cta_href }}" class="scd-checkout" data-checkout>{{ primary_cta_label }}</a>
+      <button type="button" class="scd-continue" data-close>Continue Browsing</button>
     </div>
   </aside>
 </smart-cart-drawer>
@@ -432,6 +432,8 @@
         this._chain   = Promise.resolve(); // serialized request queue (avoids cart races)
         this._pending = new Map();          // key -> desired qty (coalesced)
         this._timers  = new Map();          // key -> debounce timer
+        this._reqId     = 0;                // monotonic id per server request
+        this._appliedId = 0;                // highest request id already reconciled
 
         this._onKey = (e) => { if (e.key === 'Escape') this.close(); };
       }
@@ -440,10 +442,10 @@
         this.bindEvents();
         this.renderSaved();
         // make sure empty flag matches actual count on first paint
-        this.toggleAttribute('cart-empty', this.cartCount() === 0);
+        this.toggleAttribute('scd-empty', this.cartCount() === 0);
         // set the height of any accordion that starts open
-        this.querySelectorAll('.cart-acc.is-open .cart-acc-panel').forEach((panel) => {
-          const inner = panel.querySelector('.cart-acc-panel-inner');
+        this.querySelectorAll('.scd-acc.scd-open .scd-acc-panel').forEach((panel) => {
+          const inner = panel.querySelector('.scd-acc-panel-inner');
           if (inner) panel.style.maxHeight = inner.scrollHeight + 'px';
         });
       }
@@ -457,7 +459,7 @@
           const acc = e.target.closest('[data-acc]');
           if (acc) { this.toggleAccordion(acc); return; }
 
-          const row = e.target.closest('.cart-item');
+          const row = e.target.closest('.scd-item');
 
           const step = e.target.closest('[data-step]');
           if (step && row) {
@@ -488,7 +490,8 @@
 
         // ---- Rebuy Smart Cart event syncing ----
         // https://developers.rebuyengine.com/reference/smart-cart-event-listeners/
-        const refresh = () => this.refresh();
+        // serialize rebuy-triggered resyncs through the same queue as user edits
+        const refresh = () => this.enqueue(() => this.refresh());
         document.addEventListener('rebuy:cart.change', refresh);
         document.addEventListener('rebuy:smartcart.line-item-increase', refresh);
         document.addEventListener('rebuy:smartcart.line-item-decrease', refresh);
@@ -532,7 +535,7 @@
         this.setAttribute('open', '');
         document.body.style.overflow = 'hidden';
         document.addEventListener('keydown', this._onKey);
-        const close = this.querySelector('.cart-close');
+        const close = this.querySelector('.scd-close');
         if (close) close.focus({ preventScroll: true });
       }
 
@@ -545,14 +548,14 @@
       /* ============================ helpers ============================ */
       cartUrl(path) { return (this.root.replace(/\/$/, '')) + path; }
       cartCount() {
-        return Array.from(this.querySelectorAll('.cart-item'))
+        return Array.from(this.querySelectorAll('.scd-item'))
           .reduce((s, el) => s + (parseInt(el.dataset.qty, 10) || 0), 0);
       }
 
       // Optimistic subtotal/count from the rows currently on screen.
       paintTotals() {
         let count = 0, subtotal = 0;
-        this.querySelectorAll('.cart-item').forEach((el) => {
+        this.querySelectorAll('.scd-item').forEach((el) => {
           const q = parseInt(el.dataset.qty, 10) || 0;
           const p = parseInt(el.dataset.finalPrice, 10) || 0;
           count += q; subtotal += p * q;
@@ -595,6 +598,7 @@
       }
 
       async changeRequest(key, quantity) {
+        const id = ++this._reqId;
         const res = await fetch(this.cartUrl('/cart/change.js'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -606,12 +610,12 @@
         });
         if (!res.ok) throw new Error('change.js ' + res.status);
         const cart = await res.json();
-        this.applyCart(cart);
+        this.applyCart(cart, id);
       }
 
       removeItem(key, row) {
         if (row) {
-          row.classList.add('is-removing');
+          row.classList.add('scd-removing');
           row.dataset.qty = 0;
         }
         this.paintTotals();
@@ -658,6 +662,7 @@
 
       /* ============================ refresh (server truth) ============================ */
       async refresh() {
+        const id = ++this._reqId;
         const res = await fetch(this.cartUrl('/cart/update.js'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -665,12 +670,26 @@
         });
         if (!res.ok) return;
         const cart = await res.json();
-        this.applyCart(cart);
+        this.applyCart(cart, id);
       }
 
       // Replace only the regenerated regions; never touch the Rebuy widget or
       // the tiered bar instance (they manage their own lifecycle).
-      applyCart(cart) {
+      applyCart(cart, id) {
+        // Drop responses that arrive out of order (an older request landing
+        // after a newer one). Only ever move forward.
+        if (typeof id === 'number') {
+          if (id < this._appliedId) return;
+          this._appliedId = id;
+        }
+
+        // Only repaint from the server once the cart has settled: this is the
+        // newest request AND no debounced edits are still queued. Reconciling
+        // mid-flight would flash a snapshot that predates the user's latest
+        // click — the trailing request always lands settled and repaints.
+        const settled = (typeof id !== 'number') || (id === this._reqId && this._pending.size === 0);
+        if (!settled) return;
+
         const html = cart && cart.sections && cart.sections[this.sectionId];
         if (html) {
           const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -685,7 +704,7 @@
 
         // counts + empty flag
         this.querySelectorAll('[data-cart-count]').forEach((el) => { el.textContent = cart.item_count; });
-        this.toggleAttribute('cart-empty', cart.item_count === 0);
+        this.toggleAttribute('scd-empty', cart.item_count === 0);
 
         // tiered free-shipping bar
         const tiered = document.getElementById('TieredAnnouncementBar');
@@ -697,10 +716,10 @@
 
       /* ============================ accordion ============================ */
       toggleAccordion(head) {
-        const acc = head.closest('.cart-acc');
-        const panel = acc.querySelector('.cart-acc-panel');
-        const inner = acc.querySelector('.cart-acc-panel-inner');
-        const isOpen = acc.classList.toggle('is-open');
+        const acc = head.closest('.scd-acc');
+        const panel = acc.querySelector('.scd-acc-panel');
+        const inner = acc.querySelector('.scd-acc-panel-inner');
+        const isOpen = acc.classList.toggle('scd-open');
         head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         panel.style.maxHeight = isOpen ? (inner.scrollHeight + 'px') : '0px';
       }
@@ -716,8 +735,8 @@
       }
 
       saveForLater(key, variantId, row) {
-        const title = row.querySelector('.cart-item-title') ? row.querySelector('.cart-item-title').textContent.trim() : '';
-        const img = row.querySelector('.cart-item-media img');
+        const title = row.querySelector('.scd-item-title') ? row.querySelector('.scd-item-title').textContent.trim() : '';
+        const img = row.querySelector('.scd-item-media img');
         const list = this.getSaved();
         if (!list.some((s) => String(s.id) === String(variantId))) {
           list.push({ id: variantId, title: title, image: img ? img.getAttribute('src') : '' });
@@ -742,13 +761,13 @@
         if (!list.length) { wrap.hidden = true; wrap.innerHTML = ''; return; }
         wrap.hidden = false;
         wrap.innerHTML =
-          '<p class="cart-section-label">Saved for Later</p>' +
+          '<p class="scd-section-label">Saved for Later</p>' +
           list.map((s) => (
-            '<div class="cart-saved-row">' +
-              '<div class="thumb">' + (s.image ? '<img src="' + s.image + '" alt="">' : '') + '</div>' +
-              '<div class="meta"><p class="t">' + (s.title || 'Item') + '</p></div>' +
-              '<button type="button" class="cart-link" data-move-to-cart data-variant="' + s.id + '">Move to Cart</button>' +
-              '<button type="button" class="cart-link" data-drop-saved data-variant="' + s.id + '" aria-label="Remove from saved">&times;</button>' +
+            '<div class="scd-saved-row">' +
+              '<div class="scd-thumb">' + (s.image ? '<img src="' + s.image + '" alt="">' : '') + '</div>' +
+              '<div class="scd-meta"><p class="scd-t">' + (s.title || 'Item') + '</p></div>' +
+              '<button type="button" class="scd-link" data-move-to-cart data-variant="' + s.id + '">Move to Cart</button>' +
+              '<button type="button" class="scd-link" data-drop-saved data-variant="' + s.id + '" aria-label="Remove from saved">&times;</button>' +
             '</div>'
           )).join('');
       }

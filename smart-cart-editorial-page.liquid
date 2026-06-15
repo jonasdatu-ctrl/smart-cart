@@ -44,7 +44,7 @@
   smart-cart-editorial .sce-title {
     margin: 0;
     font-family: var(--sce-grot);
-    font-size: clamp(24px, 2.2vw, 34px);
+    font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -57,14 +57,14 @@
 
   smart-cart-editorial .sce-item {
     display: grid;
-    grid-template-columns: 236px minmax(0, 1fr) auto;
+    grid-template-columns: 150px minmax(0, 1fr) auto;
     gap: 30px;
     padding: 30px 0;
     border-bottom: 1px solid var(--sce-rule);
     transition: opacity .25s ease;
   }
 
-  smart-cart-editorial .sce-item.is-removing {
+  smart-cart-editorial .sce-item.sce-removing {
     opacity: 0;
   }
 
@@ -84,7 +84,7 @@
 
   smart-cart-editorial .sce-name {
     margin: 0;
-    font-size: clamp(16px, 1.3vw, 22px);
+    font-size: 14px;
     font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -97,13 +97,13 @@
   }
 
   smart-cart-editorial .sce-variant {
-    margin: 16px 0 0;
+    margin: 8px 0 0;
     font-size: 14px;
     letter-spacing: 0.02em;
   }
 
   smart-cart-editorial .sce-controls {
-    margin-top: 34px;
+    margin-top: 17px;
     display: flex;
     align-items: center;
     gap: 18px;
@@ -121,17 +121,21 @@
     align-items: center;
   }
 
+  smart-cart-editorial .sce-step svg {
+    width: 14px;
+  }  
+
   smart-cart-editorial .sce-step:hover { opacity: .6; }
 
   smart-cart-editorial .sce-qty {
-    min-width: 18px;
+    min-width: 10px;
     text-align: center;
-    font-size: 18px;
+    font-size: 14px;
     font-weight: 500;
   }
 
   smart-cart-editorial .sce-links {
-    margin-top: 26px;
+    margin-top: 14px;
     display: grid;
     gap: 14px;
     justify-items: start;
@@ -162,16 +166,16 @@
     justify-content: flex-end;
     gap: 16px;
     align-items: baseline;
-    font-size: clamp(14px, 1.1vw, 18px);
+    font-size: 14px;
   }
 
-  smart-cart-editorial .sce-price-main .was {
+  smart-cart-editorial .sce-price-main .sce-was {
     text-decoration: line-through;
     color: var(--sce-mute);
     font-weight: 400;
   }
 
-  smart-cart-editorial .sce-price-main .now {
+  smart-cart-editorial .sce-price-main .sce-now {
     font-weight: 700;
   }
 
@@ -347,6 +351,10 @@
     gap: 0;
   }
 
+  /* Discount / promo code input — temporarily hidden.
+     Re-enable by removing this single rule. */
+  smart-cart-editorial .sce-promo { display: none; }
+
   smart-cart-editorial .sce-promo input {
     border: 1px solid #bdbdbd;
     border-right: 0;
@@ -389,7 +397,7 @@
     align-items: baseline;
   }
 
-  smart-cart-editorial .sce-summary-row .label {
+  smart-cart-editorial .sce-summary-row .sce-label {
     font-family: var(--sce-grot);
     font-size: 16px;
     font-weight: 800;
@@ -397,7 +405,7 @@
     text-transform: uppercase;
   }
 
-  smart-cart-editorial .sce-summary-row .value {
+  smart-cart-editorial .sce-summary-row .sce-value {
     font-family: var(--sce-grot);
     font-size: 16px;
     font-weight: 800;
@@ -405,7 +413,7 @@
     white-space: nowrap;
   }
 
-  smart-cart-editorial .sce-summary-row .value .was {
+  smart-cart-editorial .sce-summary-row .sce-value .sce-was {
     text-decoration: line-through;
     color: var(--sce-mute);
     margin-left: 8px;
@@ -440,12 +448,12 @@
     text-decoration: none;
   }
 
-  smart-cart-editorial .sce-btn.primary {
+  smart-cart-editorial .sce-btn.sce-primary {
     background: #000;
     color: #fff;
   }
 
-  smart-cart-editorial .sce-btn.secondary {
+  smart-cart-editorial .sce-btn.sce-secondary {
     background: transparent;
     border: 1px solid #2c2c2c;
     color: #222;
@@ -454,7 +462,6 @@
   smart-cart-editorial .sce-trust {
     margin-top: 22px;
     border: 1px solid #d2d2d2;
-    background: #f6f6f6;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -473,7 +480,6 @@
   smart-cart-editorial .sce-policies {
     margin-top: 18px;
     border: 1px solid #c5c5c5;
-    background: #f8f8f8;
     padding: 14px;
     display: grid;
     gap: 12px;
@@ -488,7 +494,7 @@
     text-transform: uppercase;
   }
 
-  smart-cart-editorial .sce-policy .rte {
+  smart-cart-editorial .sce-policy .sce-rte {
     margin: 0;
     font-size: 12px;
     line-height: 1.45;
@@ -541,7 +547,7 @@
     smart-cart-editorial .sce-qty,
     smart-cart-editorial .sce-link,
     smart-cart-editorial .sce-price-main,
-    smart-cart-editorial .sce-tag { font-size: 12px; }
+    smart-cart-editorial .sce-tag { font-size: 14px; }
     smart-cart-editorial .sce-links { margin-top: 12px; gap: 8px; }
 
     smart-cart-editorial .sce-fbt-grid {
@@ -550,8 +556,8 @@
 
     smart-cart-editorial .sce-subhead,
     smart-cart-editorial .sce-summary-head,
-    smart-cart-editorial .sce-summary-row .label,
-    smart-cart-editorial .sce-summary-row .value {
+    smart-cart-editorial .sce-summary-row .sce-label,
+    smart-cart-editorial .sce-summary-row .sce-value {
       font-size: 16px;
     }
 
@@ -584,7 +590,7 @@
   id="SmartCartEditorial"
   data-section-id="{{ section.id }}"
   data-money-format="{{ shop.money_format | escape }}"
-  {% if cart.item_count == 0 %}cart-empty{% endif %}
+  {% if cart.item_count == 0 %}sce-empty{% endif %}
 >
   <div class="sce-shell">
     <div class="sce-left">
@@ -623,7 +629,7 @@
                 </div>
 
                 <div class="sce-links">
-                  <button type="button" class="sce-link" data-save data-variant="{{ item.variant_id }}">Save for Later</button>
+                  <button type="button" class="sce-link hidden" data-save data-variant="{{ item.variant_id }}">Save for Later</button>
                   <button type="button" class="sce-link" data-remove>Remove</button>
                 </div>
               </div>
@@ -631,9 +637,9 @@
               <div class="sce-price">
                 <div class="sce-price-main">
                   {%- if on_sale -%}
-                    <span class="was">{{ item.variant.compare_at_price | money }}</span>
+                    <span class="sce-was">{{ item.variant.compare_at_price | money }}</span>
                   {%- endif -%}
-                  <span class="now">{{ item.final_price | money }}</span>
+                  <span class="sce-now">{{ item.final_price | money }}</span>
                 </div>
                 {%- if item.properties._tag != blank -%}
                   <div class="sce-tag">{{ item.properties._tag }}</div>
@@ -648,7 +654,7 @@
         {%- else -%}
           <div class="sce-empty">
             <p>Your cart is empty.</p>
-            <a class="sce-btn secondary" href="/collections/all">Continue Browsing</a>
+            <a class="sce-btn sce-secondary" href="/collections/all">Continue Browsing</a>
           </div>
         {%- endif -%}
       </div>
@@ -702,11 +708,11 @@
         </div>
 
         <div class="sce-summary-row" data-order-summary>
-          <span class="label">Subtotal (<span data-cart-count>{{ cart.item_count }}</span> {% if cart.item_count == 1 %}item{% else %}items{% endif %})</span>
-          <span class="value">
+          <span class="sce-label">Subtotal (<span data-cart-count>{{ cart.item_count }}</span> {% if cart.item_count == 1 %}item{% else %}items{% endif %})</span>
+          <span class="sce-value">
             <span data-cart-subtotal>{{ cart.total_price | money }}</span>
             {%- if compare_total > cart.total_price -%}
-              <span class="was">{{ compare_total | money }}</span>
+              <span class="sce-was">{{ compare_total | money }}</span>
             {%- endif -%}
           </span>
         </div>
@@ -716,8 +722,8 @@
           <span aria-hidden="true">i</span>
         </div>
 
-        <a class="sce-btn primary" href="/checkout">{{ section.settings.primary_checkout_label | default: 'Checkout With Protection' }}</a>
-        <a class="sce-btn secondary" href="/checkout">{{ section.settings.secondary_checkout_label | default: 'Checkout Without Protection' }}</a>
+        <a class="sce-btn sce-primary" href="/checkout">{{ section.settings.primary_checkout_label | default: 'Checkout With Protection' }}</a>
+        <a class="sce-btn sce-secondary" href="/checkout">{{ section.settings.secondary_checkout_label | default: 'Checkout Without Protection' }}</a>
 
         <div class="sce-trust">
           <div>{{ section.settings.trust_point_1 | default: '30 days return' }}</div>
@@ -731,7 +737,7 @@
               {%- if block.type == 'policy' -%}
                 <div class="sce-policy" {{ block.shopify_attributes }}>
                   <h4>{{ block.settings.title }}</h4>
-                  <div class="rte">{{ block.settings.content }}</div>
+                  <div class="sce-rte">{{ block.settings.content }}</div>
                 </div>
               {%- endif -%}
             {%- endfor -%}
@@ -788,6 +794,8 @@
         this._chain = Promise.resolve();
         this._pending = new Map();
         this._timers = new Map();
+        this._reqId = 0;       // monotonic id per server request
+        this._appliedId = 0;   // highest request id already reconciled
       }
 
       connectedCallback() {
@@ -865,6 +873,9 @@
 
         var sub = this.querySelector('[data-cart-subtotal]');
         if (sub) sub.textContent = window.CartMoney(subtotal, this.moneyFormat);
+
+        var tiered = document.getElementById('TieredAnnouncementBar');
+        if (tiered && typeof tiered.updateBar === 'function') tiered.updateBar(subtotal);
       }
 
       changeQuantity(key, qty, row) {
@@ -902,6 +913,7 @@
       }
 
       async changeRequest(key, qty) {
+        var id = ++this._reqId;
         var res = await fetch(this.cartUrl('/cart/change.js'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -914,12 +926,12 @@
         });
         if (!res.ok) throw new Error('change.js ' + res.status);
         var cart = await res.json();
-        this.applyCart(cart);
+        this.applyCart(cart, id);
       }
 
       removeItem(key, row) {
         if (row) {
-          row.classList.add('is-removing');
+          row.classList.add('sce-removing');
           row.dataset.qty = 0;
         }
         this.paintTotals();
@@ -944,6 +956,7 @@
       }
 
       async refresh() {
+        var id = ++this._reqId;
         var res = await fetch(this.cartUrl('/cart/update.js'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -951,10 +964,24 @@
         });
         if (!res.ok) return;
         var cart = await res.json();
-        this.applyCart(cart);
+        this.applyCart(cart, id);
       }
 
-      applyCart(cart) {
+      applyCart(cart, id) {
+        // Drop responses that arrive out of order (an older request landing
+        // after a newer one). Only ever move forward.
+        if (typeof id === 'number') {
+          if (id < this._appliedId) return;
+          this._appliedId = id;
+        }
+
+        // Only repaint from the server once the cart has settled: this is the
+        // newest request AND no debounced edits are still queued. Reconciling
+        // mid-flight would flash a snapshot that predates the user's latest
+        // click — the trailing request always lands settled and repaints.
+        var settled = (typeof id !== 'number') || (id === this._reqId && this._pending.size === 0);
+        if (!settled) return;
+
         var html = cart && cart.sections && cart.sections[this.sectionId];
         if (html) {
           var doc = new DOMParser().parseFromString(html, 'text/html');
@@ -962,8 +989,10 @@
           var curItems = this.querySelector('[data-cart-items]');
           if (nextItems && curItems) curItems.innerHTML = nextItems.innerHTML;
 
-          var nextSummary = doc.querySelector('[data-order-summary-fragment]');
-          var curSummary = this.querySelector('[data-order-summary-fragment]');
+          // Replace only the subtotal row, not the whole summary panel, so the
+          // free-shipping bar and promo field keep their live instances.
+          var nextSummary = doc.querySelector('[data-order-summary]');
+          var curSummary = this.querySelector('[data-order-summary]');
           if (nextSummary && curSummary) curSummary.innerHTML = nextSummary.innerHTML;
         }
 
@@ -971,7 +1000,7 @@
           el.textContent = cart.item_count;
         });
 
-        this.toggleAttribute('cart-empty', cart.item_count === 0);
+        this.toggleAttribute('sce-empty', cart.item_count === 0);
 
         var tiered = document.getElementById('TieredAnnouncementBar');
         if (tiered && typeof tiered.updateBar === 'function') tiered.updateBar(cart.total_price);

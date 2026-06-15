@@ -26,7 +26,7 @@
     margin: 0 0 14px;
   }
   .tiered-bar__message b { font-weight: 600; }
-  .tiered-bar__message.is-free { font-weight: 600; }
+  .tiered-bar__message.tiered-bar__is-free { font-weight: 600; }
 
   .tiered-bar__progress-bg {
     position: relative;
@@ -128,10 +128,10 @@
         this.progressEl.style.width = pct + '%';
 
         if (remaining <= 0) {
-          this.messageEl.classList.add('is-free');
+          this.messageEl.classList.add('tiered-bar__is-free');
           this.messageEl.textContent = "You've unlocked free shipping.";
         } else {
-          this.messageEl.classList.remove('is-free');
+          this.messageEl.classList.remove('tiered-bar__is-free');
           const formatted = window.CartMoney
             ? window.CartMoney(remaining, this.moneyFormat)
             : '$' + (remaining / 100).toFixed(2);
