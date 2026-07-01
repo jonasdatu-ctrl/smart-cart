@@ -4,8 +4,6 @@
 {%- endcomment -%}
 
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@600;700;800&display=swap');
-
   smart-cart-editorial {
     --sce-ink: #141414;
     --sce-soft: #6f6f6f;
@@ -22,7 +20,6 @@
     display: block;
     background: var(--sce-bg);
     color: var(--sce-ink);
-    font-family: var(--sce-mono);
   }
 
   smart-cart-editorial,
@@ -43,7 +40,6 @@
 
   smart-cart-editorial .sce-title {
     margin: 0;
-    font-family: var(--sce-grot);
     font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -61,11 +57,12 @@
     gap: 30px;
     padding: 30px 0;
     border-bottom: 1px solid var(--sce-rule);
-    transition: opacity .25s ease;
+    transition: opacity .25s ease, height .3s ease, padding .3s ease;
   }
 
   smart-cart-editorial .sce-item.sce-removing {
     opacity: 0;
+    overflow: hidden;
   }
 
   smart-cart-editorial .sce-media {
@@ -100,6 +97,13 @@
     margin: 8px 0 0;
     font-size: 14px;
     letter-spacing: 0.02em;
+  }
+
+  smart-cart-editorial .sce-selling-plan {
+    margin: 6px 0 0;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    color: var(--sce-soft);
   }
 
   smart-cart-editorial .sce-controls {
@@ -209,7 +213,6 @@
 
   smart-cart-editorial .sce-saved-title {
     margin: 0 0 10px;
-    font-family: var(--sce-grot);
     font-size: 18px;
     font-weight: 800;
     letter-spacing: .08em;
@@ -266,7 +269,6 @@
 
   smart-cart-editorial .sce-subhead {
     margin: 0 0 16px;
-    font-family: var(--sce-grot);
     font-size: 18px;
     font-weight: 800;
     letter-spacing: .05em;
@@ -333,7 +335,6 @@
 
   smart-cart-editorial .sce-summary-head {
     margin: 0;
-    font-family: var(--sce-grot);
     font-size: 20px;
     font-weight: 800;
     letter-spacing: .08em;
@@ -361,7 +362,6 @@
     background: #f9f9f9;
     height: 46px;
     padding: 0 14px;
-    font-family: var(--sce-mono);
     text-transform: uppercase;
     letter-spacing: .06em;
   }
@@ -372,7 +372,6 @@
     background: #000;
     color: #fff;
     padding: 0 24px;
-    font-family: var(--sce-mono);
     font-size: 13px;
     text-transform: uppercase;
     letter-spacing: .08em;
@@ -395,18 +394,18 @@
     justify-content: space-between;
     gap: 12px;
     align-items: baseline;
+    flex-wrap: wrap;
   }
 
   smart-cart-editorial .sce-summary-row .sce-label {
-    font-family: var(--sce-grot);
     font-size: 16px;
     font-weight: 800;
     letter-spacing: .06em;
     text-transform: uppercase;
+    text-wrap-mode: nowrap;
   }
 
   smart-cart-editorial .sce-summary-row .sce-value {
-    font-family: var(--sce-grot);
     font-size: 16px;
     font-weight: 800;
     letter-spacing: .03em;
@@ -437,7 +436,6 @@
     margin-top: 14px;
     min-height: 56px;
     border: 0;
-    font-family: var(--sce-mono);
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: .08em;
@@ -467,15 +465,49 @@
   }
 
   smart-cart-editorial .sce-trust div {
-    padding: 14px 8px;
+    padding: 16px 8px;
     text-align: center;
     border-right: 1px solid #dcdcdc;
     font-size: 12px;
     letter-spacing: .04em;
     text-transform: uppercase;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    line-height: 1.3;
   }
 
   smart-cart-editorial .sce-trust div:last-child { border-right: 0; }
+
+  smart-cart-editorial .sce-trust svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  smart-cart-editorial .sce-payments {
+    margin-top: 18px;
+  }
+
+  smart-cart-editorial .payment-methods {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  smart-cart-editorial .payment-methods li { margin: 0; line-height: 0; }
+
+  smart-cart-editorial .payment-methods svg {
+    width: 38px;
+    height: 24px;
+    display: block;
+  }
 
   smart-cart-editorial .sce-policies {
     margin-top: 18px;
@@ -487,7 +519,6 @@
 
   smart-cart-editorial .sce-policy h4 {
     margin: 0 0 6px;
-    font-family: var(--sce-grot);
     font-size: 13px;
     font-weight: 800;
     letter-spacing: .07em;
@@ -589,7 +620,7 @@
 <smart-cart-editorial
   id="SmartCartEditorial"
   data-section-id="{{ section.id }}"
-  data-money-format="{{ shop.money_format | escape }}"
+  data-money-format="{{ shop.money_format | replace: '"', '&#34;' }}"
   {% if cart.item_count == 0 %}sce-empty{% endif %}
 >
   <div class="sce-shell">
@@ -601,7 +632,7 @@
           {%- for item in cart.items -%}
             {%- assign on_sale = false -%}
             {%- if item.variant.compare_at_price > item.variant.price -%}{%- assign on_sale = true -%}{%- endif -%}
-            <article class="sce-item" data-key="{{ item.key }}" data-qty="{{ item.quantity }}" data-final-price="{{ item.final_price }}">
+            <article class="sce-item" data-key="{{ item.key }}" data-qty="{{ item.quantity }}" data-final-price="{{ item.final_price }}" data-compare-price="{% if on_sale %}{{ item.variant.compare_at_price }}{% else %}{{ item.final_price }}{% endif %}">
               <div class="sce-media">
                 <a href="{{ item.url }}" tabindex="-1" aria-hidden="true">
                   {%- if item.image -%}
@@ -615,6 +646,9 @@
                 {%- unless item.product.has_only_default_variant -%}
                   <p class="sce-variant">{{ item.variant.title }}</p>
                 {%- endunless -%}
+                {%- if item.selling_plan_allocation -%}
+                  <p class="sce-selling-plan">{{ item.selling_plan_allocation.selling_plan.name }}</p>
+                {%- endif -%}
 
                 <div class="sce-controls">
                   <button type="button" class="sce-step" data-step="down" aria-label="Decrease quantity">
@@ -661,7 +695,7 @@
 
       <div class="sce-saved" data-cart-saved hidden></div>
 
-      <section class="sce-fbt" data-cart-recs>
+      {% comment %} <section class="sce-fbt" data-cart-recs>
         <h3 class="sce-subhead">{{ section.settings.recs_heading | default: 'Frequently Bought Together' }}</h3>
         <div class="sce-fbt-grid">
           {%- if rec_collection and rec_collection.products_count > 0 -%}
@@ -686,7 +720,7 @@
             {%- endfor -%}
           {%- endif -%}
         </div>
-      </section>
+      </section> {% endcomment %}
     </div>
 
     <aside class="sce-right">
@@ -717,19 +751,38 @@
           </span>
         </div>
 
-        <div class="sce-protect">
+        {% comment %} <div class="sce-protect">
           <span>{{ section.settings.protection_note | default: 'Your order is protected.' }}</span>
           <span aria-hidden="true">i</span>
-        </div>
+        </div> {% endcomment %}
 
         <a class="sce-btn sce-primary" href="/checkout">{{ section.settings.primary_checkout_label | default: 'Checkout With Protection' }}</a>
-        <a class="sce-btn sce-secondary" href="/checkout">{{ section.settings.secondary_checkout_label | default: 'Checkout Without Protection' }}</a>
+        {% comment %} <a class="sce-btn sce-secondary hidden" href="/checkout">{{ section.settings.secondary_checkout_label | default: 'Checkout Without Protection' }}</a> {% endcomment %}
 
         <div class="sce-trust">
-          <div>{{ section.settings.trust_point_1 | default: '30 days return' }}</div>
-          <div>{{ section.settings.trust_point_2 | default: 'Track every step' }}</div>
-          <div>{{ section.settings.trust_point_3 | default: '2 years warranty' }}</div>
+          <div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span>{{ section.settings.trust_point_1 | default: '30 days return' }}</span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            <span>{{ section.settings.trust_point_2 | default: 'Track every step' }}</span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11.5 14.5 15.5 9.5"/></svg>
+            <span>{{ section.settings.trust_point_3 | default: '2 years warranty' }}</span>
+          </div>
         </div>
+
+        {%- if shop.enabled_payment_types.size > 0 -%}
+          <div class="sce-payments">
+            <ul class="payment-methods unstyled-list">
+              {%- for type in shop.enabled_payment_types -%}
+                <li>{{- type | payment_type_svg_tag -}}</li>
+              {%- endfor -%}
+            </ul>
+          </div>
+        {%- endif -%}
 
         {%- if section.blocks.size > 0 -%}
           <div class="sce-policies">
@@ -796,11 +849,23 @@
         this._timers = new Map();
         this._reqId = 0;       // monotonic id per server request
         this._appliedId = 0;   // highest request id already reconciled
+
+        // Single Rebuy hook: react only to real cart mutations and inject just
+        // what changed (no Section Rendering refresh → no render↔refresh loop).
+        this._onRebuyCartChange = (event) => {
+          var cart = this.resolveCart(event && event.detail);
+          if (cart) this.syncFromCart(cart);
+        };
       }
 
       connectedCallback() {
         this.bindEvents();
         this.renderSaved();
+        document.addEventListener('rebuy:cart.change', this._onRebuyCartChange);
+      }
+
+      disconnectedCallback() {
+        document.removeEventListener('rebuy:cart.change', this._onRebuyCartChange);
       }
 
       bindEvents() {
@@ -860,11 +925,14 @@
       paintTotals() {
         var count = 0;
         var subtotal = 0;
+        var compareTotal = 0;
         this.querySelectorAll('.sce-item').forEach(function (el) {
           var q = parseInt(el.dataset.qty, 10) || 0;
           var p = parseInt(el.dataset.finalPrice, 10) || 0;
+          var c = parseInt(el.dataset.comparePrice, 10) || p;
           count += q;
           subtotal += p * q;
+          compareTotal += c * q;
         });
 
         this.querySelectorAll('[data-cart-count]').forEach(function (el) {
@@ -872,7 +940,14 @@
         });
 
         var sub = this.querySelector('[data-cart-subtotal]');
-        if (sub) sub.textContent = window.CartMoney(subtotal, this.moneyFormat);
+        if (sub) sub.innerHTML = window.CartMoney(subtotal, this.moneyFormat);
+
+        // keep the strikethrough compare-at subtotal honest during optimistic edits
+        var wasEl = this.querySelector('.sce-value .sce-was');
+        if (wasEl) {
+          if (compareTotal > subtotal) wasEl.innerHTML = window.CartMoney(compareTotal, this.moneyFormat);
+          else wasEl.remove();
+        }
 
         var tiered = document.getElementById('TieredAnnouncementBar');
         if (tiered && typeof tiered.updateBar === 'function') tiered.updateBar(subtotal);
@@ -901,19 +976,23 @@
         var qty = this._pending.get(key);
         this._pending.delete(key);
         this._timers.delete(key);
-        this.enqueue(() => this.changeRequest(key, qty));
+        this.enqueue((id) => this.changeRequest(key, qty, id));
       }
 
+      // The request id is allocated synchronously at enqueue time (not when the
+      // fetch finally fires), so a queued-but-not-yet-started edit already
+      // advances _reqId. A stale in-flight response then fails the settled gate
+      // in applyCart and is dropped instead of repainting an old snapshot.
       enqueue(fn) {
-        this._chain = this._chain.then(fn).catch((err) => {
+        var id = ++this._reqId;
+        this._chain = this._chain.then(() => fn(id)).catch((err) => {
           console.error('[SmartCartEditorial]', err);
           return this.refresh();
         });
         return this._chain;
       }
 
-      async changeRequest(key, qty) {
-        var id = ++this._reqId;
+      async changeRequest(key, qty, id) {
         var res = await fetch(this.cartUrl('/cart/change.js'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -931,15 +1010,33 @@
 
       removeItem(key, row) {
         if (row) {
+          // collapse height (not just opacity) so no blank gap lingers until
+          // the server repaint lands
+          row.style.height = row.offsetHeight + 'px';
+          row.getBoundingClientRect(); // force reflow so the height transition runs
           row.classList.add('sce-removing');
+          row.style.height = '0px';
+          row.style.paddingTop = '0px';
+          row.style.paddingBottom = '0px';
           row.dataset.qty = 0;
         }
         this.paintTotals();
-        this.enqueue(() => this.changeRequest(key, 0));
+        // flip to empty-state immediately when the last row goes (never off
+        // optimistically — the repaint handles re-populating)
+        if (this.cartCount() === 0) this.setAttribute('sce-empty', '');
+        this.enqueue((id) => this.changeRequest(key, 0, id));
+      }
+
+      cartCount() {
+        var total = 0;
+        this.querySelectorAll('.sce-item').forEach(function (el) {
+          total += parseInt(el.dataset.qty, 10) || 0;
+        });
+        return total;
       }
 
       async addItem(variantId, qty) {
-        return this.enqueue(async () => {
+        return this.enqueue(async (id) => {
           var res = await fetch(this.cartUrl('/cart/add.js'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -951,12 +1048,12 @@
             })
           });
           if (!res.ok) throw new Error('add.js ' + res.status);
-          await this.refresh();
+          await this.refresh(id);
         });
       }
 
-      async refresh() {
-        var id = ++this._reqId;
+      async refresh(id) {
+        if (typeof id !== 'number') id = ++this._reqId;
         var res = await fetch(this.cartUrl('/cart/update.js'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -1006,6 +1103,127 @@
         if (tiered && typeof tiered.updateBar === 'function') tiered.updateBar(cart.total_price);
 
         document.dispatchEvent(new CustomEvent('cart:updated', { detail: cart }));
+      }
+
+      /* ============================ rebuy change injection ============================ */
+      // Reconcile the page against a cart payload WITHOUT a Section Rendering
+      // round-trip: update existing rows in place, append new lines, drop gone ones.
+      syncFromCart(cart) {
+        if (!cart || !Array.isArray(cart.items)) return;
+        var container = this.querySelector('[data-cart-items]');
+        if (!container) return;
+
+        // leaving the empty state → clear the placeholder before injecting
+        if (cart.items.length && container.querySelector('.sce-empty')) {
+          container.innerHTML = '';
+        }
+
+        var self = this;
+        var seen = {};
+        cart.items.forEach(function (line) {
+          var key = String(line.key);
+          seen[key] = true;
+          var row = self.rowByKey(key);
+          if (row) self.updateRow(row, line);
+          else container.appendChild(self.buildRow(line));
+        });
+
+        container.querySelectorAll('.sce-item').forEach(function (row) {
+          if (!seen[String(row.dataset.key)]) row.remove();
+        });
+
+        this.paintTotals();
+        this.toggleAttribute('sce-empty', (cart.item_count || 0) === 0);
+      }
+
+      // The payload nests the real cart (event.detail.cart.cart). Unwrap defensively
+      // until we reach the object that actually holds the line items.
+      resolveCart(detail) {
+        var c = detail;
+        for (var i = 0; i < 4 && c && !Array.isArray(c.items) && c.cart; i++) c = c.cart;
+        return (c && Array.isArray(c.items)) ? c : null;
+      }
+
+      // Compare-at isn't on the line; it's the selected variant's price in DOLLARS
+      // (string, e.g. "12.00" or "0.00"). Return cents only when it beats final_price.
+      lineCompare(line) {
+        var sv = line.product && line.product.selected_variant;
+        var raw = sv && sv.compare_at_price;
+        var cents = raw ? Math.round(parseFloat(raw) * 100) : 0;
+        return cents > line.final_price ? cents : line.final_price;
+      }
+
+      sizedImg(url, w) {
+        if (!url) return '';
+        return url + (url.indexOf('?') > -1 ? '&' : '?') + 'width=' + w;
+      }
+
+      trashIcon() {
+        return '<svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M7 6V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path><path d="M6 6l1 16a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-16"></path></svg>';
+      }
+
+      rowByKey(key) {
+        var safe = (window.CSS && CSS.escape) ? CSS.escape(key) : String(key).replace(/"/g, '\\"');
+        return this.querySelector('.sce-item[data-key="' + safe + '"]');
+      }
+
+      updateRow(row, line) {
+        var compare = this.lineCompare(line);
+        row.dataset.qty = line.quantity;
+        row.dataset.finalPrice = line.final_price;
+        row.dataset.comparePrice = compare;
+        var disp = row.querySelector('[data-qty-display]');
+        if (disp) disp.textContent = line.quantity;
+        var down = row.querySelector('[data-step="down"]');
+        if (down) down.innerHTML = line.quantity === 1 ? this.trashIcon() : '-';
+        var now = row.querySelector('.sce-price-main .sce-now');
+        if (now) now.innerHTML = window.CartMoney(line.final_price, this.moneyFormat);
+      }
+
+      buildRow(line) {
+        var compare = this.lineCompare(line);
+        var rawImg = line.image || (line.featured_image && line.featured_image.url) || '';
+        var img = this.sizedImg(rawImg, 520);
+        var url = line.url || '#';
+        var showVariant = line.variant_title && !line.product_has_only_default_variant;
+        var variant = showVariant ? '<p class="sce-variant">' + this.esc(line.variant_title) + '</p>' : '';
+        var planName = line.selling_plan_allocation && line.selling_plan_allocation.selling_plan && line.selling_plan_allocation.selling_plan.name;
+        var plan = planName ? '<p class="sce-selling-plan">' + this.esc(planName) + '</p>' : '';
+        var was = compare > line.final_price ? '<span class="sce-was">' + window.CartMoney(compare, this.moneyFormat) + '</span>' : '';
+
+        var row = document.createElement('article');
+        row.className = 'sce-item';
+        row.dataset.key = line.key;
+        row.dataset.qty = line.quantity;
+        row.dataset.finalPrice = line.final_price;
+        row.dataset.comparePrice = compare;
+        row.innerHTML =
+          '<div class="sce-media">' +
+            '<a href="' + this.esc(url) + '" tabindex="-1" aria-hidden="true">' +
+              (img ? '<img src="' + this.esc(img) + '" alt="" loading="lazy" width="236" height="284">' : '') +
+            '</a>' +
+          '</div>' +
+          '<div class="sce-main">' +
+            '<h2 class="sce-name"><a href="' + this.esc(url) + '">' + this.esc(line.product_title || line.title || '') + '</a></h2>' +
+            variant + plan +
+            '<div class="sce-controls">' +
+              '<button type="button" class="sce-step" data-step="down" aria-label="Decrease quantity">' + (line.quantity === 1 ? this.trashIcon() : '-') + '</button>' +
+              '<span class="sce-qty" data-qty-display>' + line.quantity + '</span>' +
+              '<button type="button" class="sce-step" data-step="up" aria-label="Increase quantity">+</button>' +
+            '</div>' +
+            '<div class="sce-links">' +
+              '<button type="button" class="sce-link hidden" data-save data-variant="' + this.esc(line.variant_id || '') + '">Save for Later</button>' +
+              '<button type="button" class="sce-link" data-remove>Remove</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sce-price">' +
+            '<div class="sce-price-main">' + was + '<span class="sce-now">' + window.CartMoney(line.final_price, this.moneyFormat) + '</span></div>' +
+          '</div>';
+        return row;
+      }
+
+      esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
       }
 
       getSaved() {
